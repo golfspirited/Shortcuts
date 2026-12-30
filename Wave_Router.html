@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#070414">
+    <title>Wave Router</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ Prompt, Inter และ JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลด Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* พื้นฐานธีมมืด OLED + แสงนีออนสีสดสำหรับ iPhone 15 Web Native */
+        html, body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior: none;
+        }
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            background-color: #05020d;
+            color: #f8fafc;
+            background-image:
+                radial-gradient(circle at 12% 4%, rgba(255, 46, 122, 0.24) 0%, transparent 45%),
+                radial-gradient(circle at 88% 12%, rgba(0, 229, 255, 0.22) 0%, transparent 45%),
+                radial-gradient(circle at 50% 96%, rgba(184, 77, 255, 0.26) 0%, transparent 52%);
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        button, label {
+            touch-action: manipulation;
+        }
+
+        /* Scrollbar ขนาดเล็กกลืนไปกับพื้นหลังมืด */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(192, 77, 255, 0.45);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 229, 255, 0.7);
+        }
+
+        /* เส้นขอบไฟนีออนไล่สีไหลช้าๆ สำหรับส่วนหัวและท้าย */
+        @keyframes neonFlow {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+        .neon-line {
+            height: 2px;
+            background: linear-gradient(90deg, #ff2e7a, #ff8c00, #00f59b, #00e5ff, #b84dff, #ff2e7a);
+            background-size: 200% 100%;
+            animation: neonFlow 6s linear infinite;
+        }
+
+        /* Seek Bar ไล่สีนีออน Cyan → Magenta */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            height: 28px;
+            touch-action: pan-y;
+        }
+        input[type=range]:disabled {
+            opacity: 0.38;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 7px;
+            cursor: pointer;
+            border-radius: 9999px;
+            background: linear-gradient(
+                to right,
+                #00e5ff 0%,
+                #ff2e7a var(--progress, 0%),
+                rgba(255, 255, 255, 0.12) var(--progress, 0%),
+                rgba(255, 255, 255, 0.12) 100%
+            );
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 19px;
+            width: 19px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2.5px solid #00e5ff;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.85), 0 0 0 3px rgba(255, 46, 122, 0.25);
+            transition: transform 0.12s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+        }
+        input[type=range]::-moz-range-track {
+            width: 100%;
+            height: 7px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        input[type=range]::-moz-range-progress {
+            height: 7px;
+            border-radius: 9999px;
+            background: linear-gradient(to right, #00e5ff, #ff2e7a);
+        }
+        input[type=range]::-moz-range-thumb {
+            height: 19px;
+            width: 19px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2.5px solid #00e5ff;
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.85);
+        }
+
+        /* การ์ด 5 ย่านความถี่: แยกสีนีออนจัดจ้านไม่ซ้ำกัน */
+        .band-card {
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+        }
+        .band-active-1 {
+            border-color: rgba(255, 46, 122, 0.65);
+            box-shadow: 0 0 22px -10px rgba(255, 46, 122, 0.72), inset 0 1px 0 rgba(255, 130, 178, 0.24);
+            background: linear-gradient(160deg, rgba(45, 9, 30, 0.92) 0%, rgba(16, 8, 30, 0.96) 100%);
+        }
+        .band-active-2 {
+            border-color: rgba(255, 140, 0, 0.65);
+            box-shadow: 0 0 22px -10px rgba(255, 140, 0, 0.68), inset 0 1px 0 rgba(255, 198, 102, 0.24);
+            background: linear-gradient(160deg, rgba(46, 22, 5, 0.92) 0%, rgba(16, 9, 30, 0.96) 100%);
+        }
+        .band-active-3 {
+            border-color: rgba(0, 245, 155, 0.62);
+            box-shadow: 0 0 22px -10px rgba(0, 245, 155, 0.65), inset 0 1px 0 rgba(120, 255, 204, 0.22);
+            background: linear-gradient(160deg, rgba(4, 38, 28, 0.92) 0%, rgba(12, 10, 32, 0.96) 100%);
+        }
+        .band-active-4 {
+            border-color: rgba(0, 229, 255, 0.65);
+            box-shadow: 0 0 22px -10px rgba(0, 229, 255, 0.68), inset 0 1px 0 rgba(128, 242, 255, 0.24);
+            background: linear-gradient(160deg, rgba(4, 31, 48, 0.92) 0%, rgba(13, 9, 34, 0.96) 100%);
+        }
+        .band-active-5 {
+            border-color: rgba(192, 77, 255, 0.68);
+            box-shadow: 0 0 22px -10px rgba(192, 77, 255, 0.72), inset 0 1px 0 rgba(226, 156, 255, 0.26);
+            background: linear-gradient(160deg, rgba(35, 10, 56, 0.92) 0%, rgba(15, 7, 32, 0.96) 100%);
+        }
+
+        /* การเปลี่ยนสีนุ่มนวลของขีดมิเตอร์ LED */
+        .meter-seg {
+            transition: background-color 55ms linear, box-shadow 55ms linear;
+        }
+
+        /* ล็อก Footer นิ่งสนิท ป้องกันการสั่น/Reflow บน Safari และมือถือ */
+        .footer-locked {
+            contain: layout paint style;
+            touch-action: none;
+            overscroll-behavior: none;
+            transform: translateZ(0);
+        }
+
+        /* ไฟแจ้งเตือน Limiter กดแรง / สัญญาณ Clip (ปรับเฉพาะความสว่าง ไม่ขยายขนาด) */
+        @keyframes alertPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .gr-clamp-pulse, .clip-pulse {
+            animation: alertPulse 0.45s ease-in-out infinite;
+        }
+
+        /* ไฟกระพริบเขียวนีออนสั้นๆ เมื่อบันทึกค่าลงเครื่องสำเร็จ */
+        @keyframes saveFlash {
+            0% { box-shadow: 0 0 0 0 rgba(0, 245, 155, 0.75); border-color: rgba(0, 245, 155, 0.9); }
+            100% { box-shadow: 0 0 16px -4px rgba(0, 245, 155, 0.0); border-color: rgba(0, 245, 155, 0.4); }
+        }
+        .save-flash {
+            animation: saveFlash 0.6s ease-out;
+        }
+
+        /* แอนิเมชัน Equalizer ขนาดเล็กข้างชื่อเพลงขณะเล่น */
+        @keyframes eqPulse {
+            0%, 100% { transform: scaleY(0.28); }
+            50% { transform: scaleY(1); }
+        }
+        .eq-bar {
+            transform-origin: bottom;
+            animation: eqPulse 0.8s ease-in-out infinite;
+        }
+        .eq-bar-2 { animation-delay: 0.18s; }
+        .eq-bar-3 { animation-delay: 0.36s; }
+
+        /* Native iOS Tap Feedback */
+        .tap-active:active {
+            transform: scale(0.96);
+        }
+
+        /* ซ่อนปุ่มลูกศรขึ้น-ลงในช่องตัวเลข Hz */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* รองรับผู้ใช้ที่ปิดแอนิเมชันในตั้งค่าระบบ */
+        @media (prefers-reduced-motion: reduce) {
+            .neon-line, .eq-bar, .gr-clamp-pulse, .clip-pulse, .save-flash {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] flex items-center justify-center sm:py-4 sm:px-3">
+
+    <!-- iPhone 15 Web Native Shell (393 × 852 px บนจอใหญ่, เต็มจอพร้อม Safe Area บนมือถือจริง) -->
+    <div class="relative w-full h-[100dvh] sm:w-[393px] sm:h-[852px] sm:max-h-[96dvh] bg-[#070414] flex flex-col overflow-hidden sm:rounded-[44px] sm:border-[6px] sm:border-[#241645] sm:ring-1 sm:ring-fuchsia-400/35 sm:shadow-[0_0_64px_-12px_rgba(255,46,122,0.42),0_0_46px_-12px_rgba(0,229,255,0.34)]">
+
+        <!-- Desktop Preview: iPhone 15 Status Bar & Dynamic Island -->
+        <div class="hidden sm:flex items-center justify-between px-7 pt-3 pb-2 bg-[#070414] shrink-0 select-none">
+            <span id="ios-clock" class="text-[14px] font-semibold tracking-tight text-white w-14">23:43</span>
+            <div class="w-[104px] h-[28px] bg-black rounded-full border border-white/10 flex items-center justify-end pr-2.5 shadow-inner">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-900 ring-1 ring-cyan-400/40"></span>
+            </div>
+            <div class="flex items-center justify-end gap-1.5 text-white w-14">
+                <div class="flex items-end gap-[1.5px] h-2.5">
+                    <span class="w-[2.5px] h-1 bg-white rounded-[0.5px]"></span>
+                    <span class="w-[2.5px] h-1.5 bg-white rounded-[0.5px]"></span>
+                    <span class="w-[2.5px] h-2 bg-white rounded-[0.5px]"></span>
+                    <span class="w-[2.5px] h-2.5 bg-white rounded-[0.5px]"></span>
+                </div>
+                <i data-lucide="wifi" class="w-3.5 h-3.5 stroke-[2.4]"></i>
+                <div class="flex items-center">
+                    <div class="w-[20px] h-[10px] rounded-[3px] border border-white/80 p-[1.5px] flex items-center">
+                        <div class="w-full h-full bg-emerald-400 rounded-[1px]"></div>
+                    </div>
+                    <div class="w-[1.5px] h-1 bg-white/70 rounded-r-sm ml-[1px]"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dynamic Island-style Toast Notification (แทน alert()) -->
+        <div id="toast-container" class="absolute top-[max(0.75rem,env(safe-area-inset-top))] sm:top-12 left-3 right-3 z-50 flex flex-col gap-2 pointer-events-none items-center"></div>
+
+        <!-- ส่วนหัวโปรแกรม (Header) -->
+        <header class="shrink-0 bg-[#0b0620]/90 backdrop-blur-xl z-20">
+            <div class="px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-2 pb-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 shrink-0 rounded-[14px] bg-gradient-to-br from-[#ff2e7a] via-[#b84dff] to-[#00e5ff] text-white flex items-center justify-center shadow-[0_0_20px_-2px_rgba(255,46,122,0.65)] ring-1 ring-white/25">
+                        <i data-lucide="audio-waveform" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-[20px] font-bold tracking-tight leading-none truncate bg-gradient-to-r from-[#00e5ff] via-[#ff70b8] to-[#ffbe0b] bg-clip-text text-transparent">Wave Router</h1>
+                        <p class="text-[11px] font-medium text-violet-200/75 leading-tight mt-1 truncate">ส่งคลื่นเสียง 5 ย่านความถี่</p>
+                    </div>
+                </div>
+                <!-- ป้ายสถานะเรียลไทม์ -->
+                <div id="header-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/15 text-violet-200 shrink-0 transition-colors">
+                    <span id="header-live-dot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0 transition-colors"></span>
+                    <span id="header-live-text" class="text-[11px] font-semibold leading-none whitespace-nowrap">สแตนด์บาย</span>
+                </div>
+            </div>
+            <div class="neon-line"></div>
+        </header>
+
+        <!-- พื้นที่เนื้อหาหลักแบบเลื่อนลื่น (Native Scroll) -->
+        <main class="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+            <div class="px-4 py-3.5 space-y-4 pb-6">
+
+                <!-- Section 1: เครื่องเล่นไฟล์ WAV เดี่ยว + แถบฟังก์ชันอัจฉริยะ -->
+                <section id="drop-zone" class="w-full bg-[#110a2a]/90 border border-fuchsia-400/30 rounded-3xl p-4 flex flex-col gap-3 shadow-[0_12px_34px_-18px_rgba(184,77,255,0.65)] transition">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="status-indicator" class="w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0 transition-colors"></span>
+                            <h2 class="text-[15px] font-bold text-white flex items-center gap-1.5 truncate">
+                                <i data-lucide="disc-3" class="w-4 h-4 text-[#00e5ff] shrink-0"></i>
+                                <span>เล่นเพลง WAV</span>
+                            </h2>
+                        </div>
+                        <span id="sample-rate-badge" class="text-[11px] font-mono font-semibold bg-cyan-400/10 text-cyan-300 px-2.5 py-1 rounded-full border border-cyan-400/40 shrink-0">48000 Hz</span>
+                    </div>
+
+                    <!-- การ์ดข้อมูลเพลงและแถบเลื่อนเวลา -->
+                    <div class="bg-[#080417]/90 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <p id="file-name" class="text-[14px] font-semibold text-cyan-200 truncate leading-snug">ยังไม่มีเพลง — แตะ “เลือกไฟล์ WAV”</p>
+                                <p id="file-meta" class="text-[11px] font-mono text-violet-300/70 truncate mt-0.5">รองรับไฟล์ WAV 8/16/24/32-bit</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <div id="playing-eq" class="hidden items-end gap-[3px] h-4 pr-0.5" aria-hidden="true">
+                                    <span class="eq-bar w-[3px] h-full rounded-full bg-[#ff2e7a] shadow-[0_0_8px_#ff2e7a]"></span>
+                                    <span class="eq-bar eq-bar-2 w-[3px] h-full rounded-full bg-[#00e5ff] shadow-[0_0_8px_#00e5ff]"></span>
+                                    <span class="eq-bar eq-bar-3 w-[3px] h-full rounded-full bg-[#00f59b] shadow-[0_0_8px_#00f59b]"></span>
+                                </div>
+                                <button id="btn-unload-file" type="button" aria-label="เอาไฟล์ออก" title="เอาไฟล์เสียงออก" class="hidden tap-active w-7 h-7 rounded-full bg-white/5 active:bg-pink-500/20 border border-white/10 text-violet-300/80 active:text-pink-300 items-center justify-center transition">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <input type="range" id="seek-bar" min="0" max="100" value="0" step="0.05" aria-label="ตำแหน่งเวลาเพลง" class="w-full" style="--progress: 0%;" disabled>
+                            <div class="flex justify-between items-center text-[11px] font-mono text-violet-300/75">
+                                <span id="current-time">00:00.0</span>
+                                <span id="routing-mode-badge" class="text-[#ff70b8] font-semibold truncate max-w-[160px] text-center">ส่งออก: 5 ย่าน</span>
+                                <span id="total-duration">00:00.0</span>
+                            </div>
+                        </div>
+
+                        <!-- แถบปุ่มควบคุมการเล่น -->
+                        <div class="flex items-center justify-center gap-3 pt-0.5">
+                            <button id="btn-play-pause" type="button" disabled aria-label="เล่นหรือหยุดชั่วคราว" class="tap-active w-14 h-14 rounded-full bg-gradient-to-tr from-[#ff2e7a] via-[#b84dff] to-[#00e5ff] disabled:bg-none disabled:bg-white/10 disabled:text-slate-500 text-white flex items-center justify-center transition shadow-[0_0_24px_-2px_rgba(255,46,122,0.75)] disabled:shadow-none shrink-0 ring-1 ring-white/25 disabled:ring-white/10"></button>
+                            <button id="btn-stop" type="button" disabled aria-label="หยุดเล่น" class="tap-active w-11 h-11 rounded-full bg-white/5 active:bg-white/15 disabled:opacity-35 text-fuchsia-200 flex items-center justify-center transition border border-fuchsia-400/30 shrink-0">
+                                <i data-lucide="square" class="w-4 h-4 fill-current"></i>
+                            </button>
+                            <button id="btn-loop" type="button" aria-pressed="true" class="tap-active h-11 px-3.5 rounded-full bg-emerald-400/15 border border-emerald-400/55 text-emerald-300 text-[12px] font-semibold flex items-center justify-center gap-1.5 transition shadow-[0_0_16px_-6px_rgba(0,245,155,0.65)] shrink-0">
+                                <i data-lucide="repeat-1" class="w-4 h-4 shrink-0"></i>
+                                <span id="loop-mode-text">วนเพลงซ้ำ: ON</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- แถวปุ่มเลือกไฟล์ WAV เดี่ยว & ปุ่ม Limiter -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label for="audio-upload" class="tap-active cursor-pointer h-11 bg-gradient-to-r from-[#00e5ff] to-[#00f59b] text-[#041016] font-bold px-3 rounded-xl flex items-center justify-center gap-1.5 transition shadow-[0_0_22px_-6px_rgba(0,229,255,0.8)] text-[13px]">
+                            <i data-lucide="file-audio-2" class="w-4 h-4 shrink-0"></i>
+                            <span class="truncate">เลือกไฟล์ WAV</span>
+                        </label>
+                        <input type="file" id="audio-upload" accept=".wav,audio/wav,audio/x-wav,audio/*" class="hidden">
+
+                        <button id="btn-limiter" type="button" aria-pressed="true" title="ป้องกันเสียงแตกเมื่อส่งคลื่นความแรงสูง" class="tap-active h-11 bg-amber-400/15 text-amber-300 border border-amber-400/60 font-semibold px-3 rounded-xl flex items-center justify-center gap-1.5 transition shadow-[0_0_18px_-6px_rgba(251,191,36,0.65)] text-[13px]"></button>
+                    </div>
+
+                    <!-- แถบแคปซูลสถานะอัจฉริยะ: กันจอดับ / จำค่า Hz / จอล็อก -->
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button id="btn-wakelock" type="button" aria-pressed="true" title="ป้องกันหน้าจอดับระหว่างเล่นเพลง" class="tap-active h-9 px-2 rounded-xl text-[11px] font-medium flex items-center justify-center gap-1.5 transition"></button>
+                        <button id="btn-storage" type="button" title="บันทึกช่วงความถี่ Hz ลงเครื่องอัตโนมัติ" class="tap-active h-9 px-2 rounded-xl bg-white/5 border border-white/15 text-slate-300 text-[11px] font-medium flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="database" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span class="truncate">จำค่า Hz</span>
+                            <span id="storage-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400/80 shrink-0 transition-colors"></span>
+                        </button>
+                        <button id="btn-mediasession" type="button" title="สถานะการควบคุมผ่านหน้าจอล็อก iPhone" class="tap-active h-9 px-2 rounded-xl bg-white/5 border border-white/15 text-slate-300 text-[11px] font-medium flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span class="truncate">จอล็อก</span>
+                            <span id="mediasession-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0 transition-colors"></span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Section 2: แผงส่งคลื่น 5 ย่านความถี่ (CH1 - CH5) -->
+                <section class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 px-0.5">
+                        <h2 class="text-[15px] font-bold text-white flex items-center gap-2">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#ff70b8] shrink-0"></i>
+                            <span>แผงส่งคลื่น 5 ย่านความถี่</span>
+                        </h2>
+                        <span id="total-range-badge" class="text-[11px] font-mono font-semibold text-fuchsia-200 bg-fuchsia-500/15 border border-fuchsia-400/40 px-2.5 py-0.5 rounded-full whitespace-nowrap">0–4,999 Hz</span>
+                    </div>
+
+                    <!-- แถบปุ่มลัด 1 แตะ (กะทัดรัด คลีน สะดวกมือเดียวบน iPhone 15) -->
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button id="btn-all-on" type="button" class="tap-active h-8 px-1.5 rounded-xl bg-emerald-400/10 active:bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold flex items-center justify-center gap-1 transition">
+                            <span class="truncate">เปิดครบ</span>
+                        </button>
+                        <button id="btn-all-off" type="button" class="tap-active h-8 px-1.5 rounded-xl bg-white/5 active:bg-white/10 border border-white/15 text-slate-300 text-[11px] font-medium flex items-center justify-center gap-1 transition">
+                            <span class="truncate">ปิดครบ</span>
+                        </button>
+                        <button id="btn-link-crossover" type="button" aria-pressed="true" title="เลื่อนรอยต่อความถี่ช่องข้างเคียงอัตโนมัติ" class="tap-active h-8 px-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 transition"></button>
+                        <button id="btn-reset-bands" type="button" title="คืนค่าช่วงความถี่มาตรฐาน 0–4,999 Hz" class="tap-active h-8 px-1.5 rounded-xl bg-white/5 active:bg-fuchsia-500/20 border border-white/15 text-violet-200 text-[11px] font-medium flex items-center justify-center gap-1 transition">
+                            <i data-lucide="rotate-ccw" class="w-3 h-3 shrink-0"></i>
+                            <span class="truncate">คืนค่า</span>
+                        </button>
+                    </div>
+
+                    <!-- การ์ดควบคุมทั้ง 5 ย่านความถี่ (สร้างด้วย JavaScript) -->
+                    <div id="bands-container" class="grid grid-cols-1 gap-3"></div>
+                </section>
+
+            </div>
+        </main>
+
+        <!-- ส่วนท้ายโปรแกรม (Footer ล็อกนิ่งกันสั่น) -->
+        <footer class="footer-locked shrink-0 bg-[#0b0620]/95 backdrop-blur-xl z-30 shadow-[0_-12px_32px_-12px_rgba(0,0,0,0.85)] overflow-hidden">
+            <div class="neon-line"></div>
+            <div class="px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-2 space-y-2">
+                <!-- แถว 1: หัวข้อ + สรุปย่านที่เปิด + ค่า dB (ล็อกความสูงและความกว้างกันสั่น) -->
+                <div class="h-7 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-7 h-7 rounded-xl bg-cyan-400/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shadow-[0_0_12px_-4px_rgba(0,229,255,0.65)] shrink-0">
+                            <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <span class="text-[12px] font-semibold text-white whitespace-nowrap leading-none">ระดับเสียงขาออก</span>
+                        <span id="active-bands-summary" class="text-[10.5px] font-mono font-semibold text-cyan-200 bg-violet-500/20 border border-violet-400/40 px-2 py-0.5 rounded-full leading-tight truncate">CH1–CH5</span>
+                    </div>
+                    <span id="master-meter-db" class="text-[11.5px] font-mono font-bold text-slate-500 w-[56px] text-right whitespace-nowrap leading-none shrink-0">-∞ dB</span>
+                </div>
+
+                <!-- แถว 2: แถบวัดการกดสัญญาณของ Limiter (GPU transform: scaleX) -->
+                <div class="h-4 flex items-center gap-2 px-0.5">
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span id="gr-dot" class="w-2 h-2 rounded-full bg-emerald-400/70 transition-colors shrink-0"></span>
+                        <span class="text-[10px] font-mono font-semibold text-violet-300/80 tracking-wide whitespace-nowrap leading-none">LIMITER GR</span>
+                    </div>
+                    <div class="flex-1 min-w-0 h-1.5 bg-[#05020f] border border-white/10 rounded-full overflow-hidden" role="meter" aria-label="ปริมาณการกดสัญญาณของ Limiter" aria-valuemin="-24" aria-valuemax="0">
+                        <div id="gr-bar" class="w-full h-full origin-right will-change-transform" style="transform: scaleX(0);"></div>
+                    </div>
+                    <span id="gr-value" class="text-[10.5px] font-mono font-bold text-emerald-300/85 w-[62px] text-right whitespace-nowrap leading-none shrink-0">0.0 dB</span>
+                </div>
+
+                <!-- แถว 3 & 4: มิเตอร์ LED 16 ช่อง (แตะเพื่อล้างไฟ CLIP) + สเกล dB -->
+                <div class="space-y-1">
+                    <div id="master-meter-segments" title="แตะเพื่อล้างไฟแจ้งเตือน CLIP" class="h-[18px] flex items-center gap-[3px] px-1 bg-[#05020f] border border-white/10 rounded-full cursor-pointer" role="meter" aria-label="ระดับความดังสัญญาณเสียงรวมขาออก" aria-valuemin="-48" aria-valuemax="0"></div>
+                    <div class="h-3 flex items-center justify-between px-1 text-[9.5px] font-mono text-violet-300/60 leading-none select-none">
+                        <span>-48</span>
+                        <span>-32</span>
+                        <span>-16</span>
+                        <span>-6</span>
+                        <span class="flex items-center gap-1 shrink-0">
+                            <span id="clip-dot" class="w-1.5 h-1.5 rounded-full bg-white/10 transition-colors shrink-0" aria-hidden="true"></span>
+                            <span id="clip-label" class="text-[#ff4d8d] font-semibold">0 dB</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Desktop Preview: iPhone 15 Home Indicator Pill -->
+                <div class="hidden sm:flex justify-center pt-1 pb-0.5 select-none">
+                    <div class="w-[134px] h-[5px] rounded-full bg-white/75"></div>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. CONSTANTS, DSP CONFIG & STATE
+        // ==========================================
+        const STORAGE_KEY = 'wave_router_settings_v2';
+
+        // ค่า DSP คงที่ตามสเปก (ซ่อนจากการปรับหน้าจอเพื่อความคลีน)
+        // ความดังรายย่าน 200% (2.0), Master 150% (1.5), Pan กลาง (0), Slope 48 dB/oct LR8
+        const FIXED_BAND_GAIN = 2.0;
+        const FIXED_MASTER_GAIN = 1.5;
+
+        // ค่า Pole Q เชิงเส้นของ Linkwitz-Riley 8th-Order (4 สเตจอนุกรม) แปลงเป็นหน่วย dB ตามมาตรฐาน W3C BiquadFilterNode
+        const LR8_POLE_Q_DB = [0.5411961, 1.3065630, 0.5411961, 1.3065630].map((q) => 20 * Math.log10(q));
+
+        // ค่าพื้นฐานคงที่สำหรับสเกล UI และมิเตอร์
+        const METER_SEGMENT_COUNT = 16;
+        const METER_SEG_BASE = 'meter-seg flex-1 h-2.5 rounded-full';
+        const METER_DB_BASE = 'text-[11.5px] font-mono font-bold w-[56px] text-right whitespace-nowrap leading-none shrink-0';
+        const GR_VALUE_BASE = 'text-[10.5px] font-mono font-bold w-[62px] text-right whitespace-nowrap leading-none shrink-0';
+        const DEFAULT_RANGES = [
+            [0, 999],
+            [1000, 1999],
+            [2000, 2999],
+            [3000, 3999],
+            [4000, 4999]
+        ];
+
+        // ไอคอน SVG ขนาดเล็กสำหรับปุ่มสลับสถานะ (เร็ว ไม่ต้องสแกน DOM ซ้ำทุกครั้งที่กด)
+        const SVG_PLAY = '<svg class="w-6 h-6 fill-current ml-0.5" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
+        const SVG_PAUSE = '<svg class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+        const SVG_SHIELD_ON = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>';
+        const SVG_SHIELD_OFF = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 2 20 20"/><path d="M5 5a1 1 0 0 0-1 1v7c0 5 3.5 7.5 7.67 8.94a1 1 0 0 0 .67.01c2.35-.82 4.48-1.97 5.9-3.71"/><path d="M9.309 3.652A12.252 12.252 0 0 0 11.24 2.28a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1v7a9.784 9.784 0 0 1-.08 1.264"/></svg>';
+        const SVG_SUN = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+        const SVG_MOON = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+        const SVG_LINK = '<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+        const SVG_UNLINK = '<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18.84 12.25 1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+
+        // Web Audio Nodes
+        let audioCtx = null;
+        let wavInputGainNode = null;
+        let sumBusNode = null;
+        let limiterNode = null;
+        let masterGainNode = null;
+        let masterAnalyser = null;
+        let masterTimeData = null;
+
+        // UI Cache & Meters
+        let meterSegElements = [];
+        let meterPeakHoldIdx = 0;
+        let meterPeakHoldFrames = 0;
+        let isClipped = false;
+
+        let smoothedGrDb = 0;
+        let lastGrState = '';
+        let lastGrText = '0.0 dB';
+        let lastMeterDbText = '-∞ dB';
+        let lastMeterDbColor = 'text-slate-500';
+        let lastMeterTextTime = 0;
+        let lastGrTextTime = 0;
+        let lastPlayingState = null;
+        let lastSeekPct = -1;
+        let lastCurTimeStr = '';
+
+        let seekBarEl = null;
+        let curTimeEl = null;
+        let meterDbEl = null;
+        let grBarEl = null;
+        let grDotEl = null;
+        let grValueEl = null;
+        let clipDotEl = null;
+        let clipLabelEl = null;
+        let limiterActiveDotEl = null;
+
+        // สถานะการตั้งค่าที่จดจำไว้ในเครื่อง
+        let isLimiterOn = true;
+        let isRepeat = true;
+        let isLinkCrossover = true;
+        let isWakeLockEnabled = true;
+        let hasRestoredFromStorage = false;
+        let lastSavedAtText = '';
+        let storageFlashTimer = null;
+
+        // Screen Wake Lock & Media Session
+        const isWakeLockSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+        const isMediaSessionSupported = typeof navigator !== 'undefined' && 'mediaSession' in navigator;
+        let wakeLockSentinel = null;
+        let lastMediaPosSyncTime = 0;
+
+        // สถานะเครื่องเล่น WAV เดี่ยว
+        let decodedAudioBuffer = null;
+        let activeWavSource = null;
+        let currentTrackName = '';
+        let currentBitDepth = null;
+        let wavStartTime = 0;
+        let wavPauseOffset = 0;
+        let isWavPlaying = false;
+        let isScrubbing = false;
+
+        // ข้อมูลทั้ง 5 ย่านความถี่ (CH1 - CH5)
+        const bands = [
+            {
+                id: 1,
+                code: 'CH 1',
+                label: 'SUB & BASS',
+                minHz: 0,
+                maxHz: 999,
+                enabled: true,
+                colorHex: '#ff2e7a',
+                glowShadow: '0 0 10px rgba(255, 46, 122, 0.85)',
+                badgeBg: 'bg-pink-500/20 border-pink-400/55 text-pink-300',
+                switchOnClass: 'bg-gradient-to-r from-[#ff2e7a] to-[#ff6b9d] shadow-[0_0_12px_rgba(255,46,122,0.7)]',
+                focusBorder: 'focus:border-pink-400',
+                activeCardClass: 'band-active-1',
+                nodes: null,
+                meterEl: null,
+                smoothedPeak: 0,
+                lastWidthStr: '0%'
+            },
+            {
+                id: 2,
+                code: 'CH 2',
+                label: 'LOW-MID',
+                minHz: 1000,
+                maxHz: 1999,
+                enabled: true,
+                colorHex: '#ff8c00',
+                glowShadow: '0 0 10px rgba(255, 140, 0, 0.85)',
+                badgeBg: 'bg-orange-500/20 border-amber-400/55 text-amber-300',
+                switchOnClass: 'bg-gradient-to-r from-[#ff6a00] to-[#ffbe0b] shadow-[0_0_12px_rgba(255,140,0,0.7)]',
+                focusBorder: 'focus:border-amber-400',
+                activeCardClass: 'band-active-2',
+                nodes: null,
+                meterEl: null,
+                smoothedPeak: 0,
+                lastWidthStr: '0%'
+            },
+            {
+                id: 3,
+                code: 'CH 3',
+                label: 'MID VOCAL',
+                minHz: 2000,
+                maxHz: 2999,
+                enabled: true,
+                colorHex: '#00f59b',
+                glowShadow: '0 0 10px rgba(0, 245, 155, 0.85)',
+                badgeBg: 'bg-emerald-400/15 border-emerald-400/55 text-emerald-300',
+                switchOnClass: 'bg-gradient-to-r from-[#00d68f] to-[#5ef29e] shadow-[0_0_12px_rgba(0,245,155,0.65)]',
+                focusBorder: 'focus:border-emerald-400',
+                activeCardClass: 'band-active-3',
+                nodes: null,
+                meterEl: null,
+                smoothedPeak: 0,
+                lastWidthStr: '0%'
+            },
+            {
+                id: 4,
+                code: 'CH 4',
+                label: 'UPPER-MID',
+                minHz: 3000,
+                maxHz: 3999,
+                enabled: true,
+                colorHex: '#00e5ff',
+                glowShadow: '0 0 10px rgba(0, 229, 255, 0.85)',
+                badgeBg: 'bg-cyan-400/15 border-cyan-400/55 text-cyan-300',
+                switchOnClass: 'bg-gradient-to-r from-[#00b4ff] to-[#00f5ff] shadow-[0_0_12px_rgba(0,229,255,0.7)]',
+                focusBorder: 'focus:border-cyan-400',
+                activeCardClass: 'band-active-4',
+                nodes: null,
+                meterEl: null,
+                smoothedPeak: 0,
+                lastWidthStr: '0%'
+            },
+            {
+                id: 5,
+                code: 'CH 5',
+                label: 'PRESENCE',
+                minHz: 4000,
+                maxHz: 4999,
+                enabled: true,
+                colorHex: '#c04dff',
+                glowShadow: '0 0 10px rgba(192, 77, 255, 0.9)',
+                badgeBg: 'bg-fuchsia-500/20 border-fuchsia-400/55 text-fuchsia-300',
+                switchOnClass: 'bg-gradient-to-r from-[#8b3dff] to-[#e040fb] shadow-[0_0_12px_rgba(192,77,255,0.75)]',
+                focusBorder: 'focus:border-fuchsia-400',
+                activeCardClass: 'band-active-5',
+                nodes: null,
+                meterEl: null,
+                smoothedPeak: 0,
+                lastWidthStr: '0%'
+            }
+        ];
+
+        // ==========================================
+        // 2. HELPERS & TOAST NOTIFICATIONS
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const colors = {
+                info: 'bg-[#10092a]/95 border-cyan-400/55 text-cyan-200',
+                success: 'bg-[#07241d]/95 border-emerald-400/55 text-emerald-200',
+                warning: 'bg-[#291906]/95 border-amber-400/55 text-amber-200',
+                error: 'bg-[#2d0818]/95 border-pink-500/60 text-pink-200'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto w-full text-center px-3.5 py-2.5 rounded-2xl border shadow-[0_8px_28px_rgba(0,0,0,0.65)] text-[12px] font-medium leading-snug backdrop-blur-xl transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        function updateIosClock() {
+            const el = document.getElementById('ios-clock');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function formatTime(seconds) {
+            if (!Number.isFinite(seconds) || seconds < 0) return '00:00.0';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            const tenths = Math.floor((seconds % 1) * 10);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+        }
+
+        function syncSeekBarProgress(current, duration) {
+            if (!seekBarEl) return;
+            const pct = duration > 0 ? Math.max(0, Math.min(100, (current / duration) * 100)) : 0;
+            const roundedPct = Math.round(pct * 20) / 20;
+            if (roundedPct !== lastSeekPct) {
+                lastSeekPct = roundedPct;
+                seekBarEl.style.setProperty('--progress', `${roundedPct.toFixed(2)}%`);
+            }
+            if (!isScrubbing) {
+                seekBarEl.value = current;
+            }
+        }
+
+        function setCurTimeText(seconds) {
+            if (!curTimeEl) return;
+            const str = formatTime(seconds);
+            if (str !== lastCurTimeStr) {
+                lastCurTimeStr = str;
+                curTimeEl.textContent = str;
+            }
+        }
+
+        function getActiveSummaryLabel() {
+            const activeCodes = bands.filter((b) => b.enabled).map((b) => `CH${b.id}`);
+            if (activeCodes.length === 0) return 'ปิดทุกย่าน';
+            if (activeCodes.length === bands.length) return 'CH1–CH5';
+            return activeCodes.join(', ');
+        }
+
+        // ==========================================
+        // 3. LOCAL STORAGE PERSISTENCE (จำค่า Hz อัตโนมัติ)
+        // ==========================================
+        function saveSettings(showFeedback = true) {
+            try {
+                const payload = {
+                    version: 2,
+                    isLimiterOn,
+                    isRepeat,
+                    isLinkCrossover,
+                    isWakeLockEnabled,
+                    savedAt: Date.now(),
+                    bands: bands.map((b) => ({
+                        id: b.id,
+                        minHz: b.minHz,
+                        maxHz: b.maxHz,
+                        enabled: b.enabled
+                    }))
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                const now = new Date();
+                lastSavedAtText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                updateStorageBadgeUI(showFeedback);
+            } catch (err) {
+                console.warn('Could not save settings:', err);
+                const dot = document.getElementById('storage-dot');
+                if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
+            }
+        }
+
+        function loadSettings() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                if (!data || typeof data !== 'object') return;
+
+                if (typeof data.isLimiterOn === 'boolean') isLimiterOn = data.isLimiterOn;
+                if (typeof data.isRepeat === 'boolean') isRepeat = data.isRepeat;
+                if (typeof data.isLinkCrossover === 'boolean') isLinkCrossover = data.isLinkCrossover;
+                if (typeof data.isWakeLockEnabled === 'boolean') isWakeLockEnabled = data.isWakeLockEnabled;
+
+                if (data.savedAt) {
+                    const dt = new Date(data.savedAt);
+                    if (!Number.isNaN(dt.getTime())) {
+                        lastSavedAtText = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+                    }
+                }
+
+                if (Array.isArray(data.bands)) {
+                    data.bands.forEach((savedBand) => {
+                        const target = bands.find((b) => b.id === savedBand.id);
+                        if (!target) return;
+                        const minV = Number(savedBand.minHz);
+                        const maxV = Number(savedBand.maxHz);
+                        if (Number.isFinite(minV) && Number.isFinite(maxV)) {
+                            target.minHz = Math.max(0, Math.min(21990, Math.round(minV)));
+                            target.maxHz = Math.max(target.minHz + 10, Math.min(22000, Math.round(maxV)));
+                        }
+                        if (typeof savedBand.enabled === 'boolean') target.enabled = savedBand.enabled;
+                    });
+                }
+                hasRestoredFromStorage = true;
+            } catch (err) {
+                console.warn('Could not load saved settings:', err);
+            }
+        }
+
+        function updateStorageBadgeUI(flash = false) {
+            const btn = document.getElementById('btn-storage');
+            const dot = document.getElementById('storage-dot');
+            if (!btn || !dot) return;
+
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-[#00f59b] shadow-[0_0_8px_#00f59b] shrink-0 transition-colors';
+            btn.classList.remove('bg-white/5', 'border-white/15', 'text-slate-300');
+            btn.classList.add('bg-emerald-400/10', 'border-emerald-400/40', 'text-emerald-200');
+
+            if (flash) {
+                btn.classList.remove('save-flash');
+                void btn.offsetWidth;
+                btn.classList.add('save-flash');
+                clearTimeout(storageFlashTimer);
+                storageFlashTimer = setTimeout(() => btn.classList.remove('save-flash'), 650);
+            }
+        }
+
+        // ==========================================
+        // 4. SCREEN WAKE LOCK API (ป้องกันหน้าจอดับ)
+        // ==========================================
+        function updateWakeLockUI() {
+            const btn = document.getElementById('btn-wakelock');
+            if (!btn) return;
+
+            const isHeld = Boolean(wakeLockSentinel);
+            btn.setAttribute('aria-pressed', String(isWakeLockEnabled));
+
+            let btnClass = 'tap-active h-9 px-2 rounded-xl bg-white/5 border border-white/15 text-slate-400 text-[11px] font-medium flex items-center justify-center gap-1.5 transition';
+            let iconSvg = SVG_MOON;
+            let dotClass = 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0 transition-colors';
+
+            if (isWakeLockSupported && isHeld) {
+                btnClass = 'tap-active h-9 px-2 rounded-xl bg-cyan-400/20 border border-cyan-300/75 text-cyan-100 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition shadow-[0_0_16px_-4px_rgba(0,229,255,0.75)]';
+                iconSvg = `<span class="text-[#00e5ff] flex items-center">${SVG_SUN}</span>`;
+                dotClass = 'w-1.5 h-1.5 rounded-full bg-[#00e5ff] shadow-[0_0_8px_#00e5ff] shrink-0 transition-colors';
+            } else if (isWakeLockSupported && isWakeLockEnabled) {
+                btnClass = 'tap-active h-9 px-2 rounded-xl bg-cyan-400/15 border border-cyan-400/45 text-cyan-200 text-[11px] font-medium flex items-center justify-center gap-1.5 transition';
+                iconSvg = SVG_SUN;
+                dotClass = 'w-1.5 h-1.5 rounded-full bg-cyan-300/80 shrink-0 transition-colors';
+            }
+
+            btn.className = btnClass;
+            btn.innerHTML = `${iconSvg}<span class="truncate">กันจอดับ</span><span class="${dotClass}"></span>`;
+        }
+
+        async function requestWakeLock() {
+            if (!isWakeLockSupported || !isWakeLockEnabled || document.visibilityState !== 'visible') return;
+            if (wakeLockSentinel) return;
+            try {
+                wakeLockSentinel = await navigator.wakeLock.request('screen');
+                wakeLockSentinel.addEventListener('release', () => {
+                    wakeLockSentinel = null;
+                    updateWakeLockUI();
+                });
+                updateWakeLockUI();
+            } catch (err) {
+                wakeLockSentinel = null;
+                updateWakeLockUI();
+            }
+        }
+
+        async function releaseWakeLock() {
+            if (!wakeLockSentinel) {
+                updateWakeLockUI();
+                return;
+            }
+            try {
+                await wakeLockSentinel.release();
+            } catch (err) {}
+            wakeLockSentinel = null;
+            updateWakeLockUI();
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && isWavPlaying && isWakeLockEnabled) {
+                requestWakeLock();
+            }
+        });
+
+        // ==========================================
+        // 5. MEDIA SESSION API (ควบคุมผ่านหน้าจอล็อก)
+        // ==========================================
+        function updateMediaSessionBadgeUI() {
+            const btn = document.getElementById('btn-mediasession');
+            const dot = document.getElementById('mediasession-dot');
+            if (!btn || !dot) return;
+
+            if (!isMediaSessionSupported) {
+                btn.className = 'tap-active h-9 px-2 rounded-xl bg-white/5 border border-white/10 text-slate-500 text-[11px] font-medium flex items-center justify-center gap-1.5 transition';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-600 shrink-0';
+                return;
+            }
+
+            if (decodedAudioBuffer) {
+                btn.className = 'tap-active h-9 px-2 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/50 text-fuchsia-200 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition shadow-[0_0_14px_-5px_rgba(192,77,255,0.65)]';
+                dot.className = isWavPlaying
+                    ? 'w-1.5 h-1.5 rounded-full bg-[#ff2e7a] shadow-[0_0_8px_#ff2e7a] shrink-0'
+                    : 'w-1.5 h-1.5 rounded-full bg-fuchsia-300 shrink-0';
+            } else {
+                btn.className = 'tap-active h-9 px-2 rounded-xl bg-white/5 border border-white/15 text-violet-200/80 text-[11px] font-medium flex items-center justify-center gap-1.5 transition';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-fuchsia-400/70 shrink-0';
+            }
+        }
+
+        function updateMediaSessionMetadata() {
+            if (!isMediaSessionSupported || typeof MediaMetadata === 'undefined') return;
+            try {
+                if (!decodedAudioBuffer) {
+                    navigator.mediaSession.metadata = null;
+                    return;
+                }
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: currentTrackName || 'WAV Audio',
+                    artist: `Wave Router • ${getActiveSummaryLabel()}`,
+                    album: '5-Band LR8 48 dB/oct'
+                });
+            } catch (err) {}
+        }
+
+        function updateMediaSessionPosition(positionSec) {
+            if (!isMediaSessionSupported || !decodedAudioBuffer || !navigator.mediaSession.setPositionState) return;
+            try {
+                navigator.mediaSession.setPositionState({
+                    duration: decodedAudioBuffer.duration,
+                    playbackRate: 1.0,
+                    position: Math.max(0, Math.min(positionSec, decodedAudioBuffer.duration))
+                });
+            } catch (err) {}
+        }
+
+        function getCurrentPlaybackPosition() {
+            return isWavPlaying && audioCtx ? audioCtx.currentTime - wavStartTime : wavPauseOffset;
+        }
+
+        function seekTo(seconds) {
+            if (!decodedAudioBuffer || !Number.isFinite(seconds)) return;
+            const target = Math.max(0, Math.min(seconds, decodedAudioBuffer.duration));
+            syncSeekBarProgress(target, decodedAudioBuffer.duration);
+            setCurTimeText(target);
+            if (isWavPlaying) {
+                startPlayback(target);
+            } else {
+                wavPauseOffset = target;
+                updateMediaSessionPosition(target);
+            }
+        }
+
+        function registerMediaSessionHandlers() {
+            if (!isMediaSessionSupported) return;
+            const actions = [
+                ['play', () => {
+                    if (decodedAudioBuffer && !isWavPlaying) startPlayback(wavPauseOffset);
+                }],
+                ['pause', () => {
+                    if (isWavPlaying) pausePlayback();
+                }],
+                ['stop', () => stopPlayback()],
+                ['seekto', (details) => {
+                    if (typeof details.seekTime === 'number') seekTo(details.seekTime);
+                }],
+                ['seekbackward', (details) => seekTo(getCurrentPlaybackPosition() - (details.seekOffset || 10))],
+                ['seekforward', (details) => seekTo(getCurrentPlaybackPosition() + (details.seekOffset || 10))]
+            ];
+
+            actions.forEach(([name, handler]) => {
+                try {
+                    navigator.mediaSession.setActionHandler(name, handler);
+                } catch (err) {}
+            });
+        }
+
+        // ==========================================
+        // 6. WEB AUDIO 5-BAND LR8 (48 dB/oct) DSP ENGINE
+        // ==========================================
+        function initAudioSystem() {
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContextClass();
+
+                    const srBadge = document.getElementById('sample-rate-badge');
+                    if (srBadge) srBadge.textContent = `${audioCtx.sampleRate} Hz`;
+
+                    wavInputGainNode = audioCtx.createGain();
+                    wavInputGainNode.gain.value = 1.0;
+
+                    sumBusNode = audioCtx.createGain();
+                    sumBusNode.gain.value = 1.0;
+
+                    // วงจรกรองคู่ขนาน 5 ย่าน (LR8 48 dB/oct, Center Balance, Gain 200%)
+                    bands.forEach((band) => {
+                        const hpFilters = [];
+                        const lpFilters = [];
+                        for (let s = 0; s < 4; s++) {
+                            const hp = audioCtx.createBiquadFilter();
+                            hp.type = 'highpass';
+                            const lp = audioCtx.createBiquadFilter();
+                            lp.type = 'lowpass';
+                            hpFilters.push(hp);
+                            lpFilters.push(lp);
+                        }
+
+                        wavInputGainNode.connect(hpFilters[0]);
+                        for (let i = 0; i < 3; i++) {
+                            hpFilters[i].connect(hpFilters[i + 1]);
+                        }
+                        hpFilters[3].connect(lpFilters[0]);
+                        for (let i = 0; i < 3; i++) {
+                            lpFilters[i].connect(lpFilters[i + 1]);
+                        }
+
+                        const bandGain = audioCtx.createGain();
+                        const analyser = audioCtx.createAnalyser();
+                        analyser.fftSize = 256;
+                        analyser.smoothingTimeConstant = 0.72;
+
+                        lpFilters[3].connect(bandGain);
+                        bandGain.connect(analyser);
+                        analyser.connect(sumBusNode);
+
+                        band.nodes = {
+                            hpFilters,
+                            lpFilters,
+                            bandGain,
+                            analyser,
+                            timeData: new Uint8Array(analyser.fftSize)
+                        };
+                    });
+
+                    // Brickwall Limiter (กันคลิปจาก Gain 200% + Master 150%)
+                    limiterNode = audioCtx.createDynamicsCompressor();
+                    limiterNode.threshold.value = isLimiterOn ? -1.5 : 0.0;
+                    limiterNode.knee.value = isLimiterOn ? 3.0 : 0.0;
+                    limiterNode.ratio.value = isLimiterOn ? 20.0 : 1.0;
+                    limiterNode.attack.value = 0.002;
+                    limiterNode.release.value = 0.08;
+
+                    // Master Gain คงที่ 150%
+                    masterGainNode = audioCtx.createGain();
+                    masterGainNode.gain.value = FIXED_MASTER_GAIN;
+
+                    // Analyser ขาออกรวมสำหรับมิเตอร์ LED 16 ช่อง
+                    masterAnalyser = audioCtx.createAnalyser();
+                    masterAnalyser.fftSize = 256;
+                    masterAnalyser.smoothingTimeConstant = 0.75;
+                    masterTimeData = new Uint8Array(masterAnalyser.fftSize);
+
+                    sumBusNode.connect(limiterNode);
+                    limiterNode.connect(masterGainNode);
+                    masterGainNode.connect(masterAnalyser);
+                    masterAnalyser.connect(audioCtx.destination);
+
+                    updateAllBandsDSP();
+                }
+
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            } catch (err) {
+                console.error('Audio initialization failed:', err);
+                showToast('ไม่สามารถเริ่มระบบเสียงของเบราว์เซอร์ได้', 'error');
+            }
+        }
+
+        function updateAllBandsDSP() {
+            const activeCount = bands.filter((b) => b.enabled).length;
+            let globalMin = Infinity;
+            let globalMax = -Infinity;
+
+            bands.forEach((band) => {
+                if (band.minHz < globalMin) globalMin = band.minHz;
+                if (band.maxHz > globalMax) globalMax = band.maxHz;
+
+                if (band.nodes && audioCtx) {
+                    const now = audioCtx.currentTime;
+                    const nyquist = audioCtx.sampleRate * 0.48;
+                    const safeMin = Math.max(5, Math.min(band.minHz, nyquist - 15));
+                    const safeMax = Math.max(safeMin + 10, Math.min(band.maxHz, nyquist));
+                    const isLowpassOnly = band.minHz <= 5;
+
+                    for (let s = 0; s < 4; s++) {
+                        const hp = band.nodes.hpFilters[s];
+                        const lp = band.nodes.lpFilters[s];
+                        const stageQDb = LR8_POLE_Q_DB[s];
+
+                        if (isLowpassOnly) {
+                            hp.type = 'allpass';
+                            hp.Q.setTargetAtTime(0, now, 0.015);
+                        } else {
+                            hp.type = 'highpass';
+                            hp.frequency.setTargetAtTime(safeMin, now, 0.015);
+                            hp.Q.setTargetAtTime(stageQDb, now, 0.015);
+                        }
+
+                        lp.type = 'lowpass';
+                        lp.frequency.setTargetAtTime(safeMax, now, 0.015);
+                        lp.Q.setTargetAtTime(stageQDb, now, 0.015);
+                    }
+
+                    const targetGain = band.enabled ? FIXED_BAND_GAIN : 0;
+                    band.nodes.bandGain.gain.setTargetAtTime(targetGain, now, 0.012);
+                }
+            });
+
+            const summaryEl = document.getElementById('active-bands-summary');
+            const routingBadge = document.getElementById('routing-mode-badge');
+            const totalRangeBadge = document.getElementById('total-range-badge');
+
+            if (summaryEl) summaryEl.textContent = getActiveSummaryLabel();
+            if (routingBadge) {
+                routingBadge.textContent = activeCount === 0 ? 'ปิดเสียงทุกย่าน' : `ส่งออก: ${activeCount} ย่าน`;
+            }
+            if (totalRangeBadge && Number.isFinite(globalMin) && Number.isFinite(globalMax)) {
+                totalRangeBadge.textContent = `${globalMin.toLocaleString()}–${globalMax.toLocaleString()} Hz`;
+            }
+
+            // ไฮไลต์ปุ่ม "เปิดครบ" เล็กน้อยเมื่อปิดหมดทุกย่าน
+            const allOnBtn = document.getElementById('btn-all-on');
+            if (allOnBtn) {
+                allOnBtn.className = activeCount === 0
+                    ? 'tap-active h-8 px-1.5 rounded-xl bg-emerald-400/25 border border-emerald-300/75 text-emerald-200 text-[11px] font-bold flex items-center justify-center gap-1 transition shadow-[0_0_12px_-3px_rgba(0,245,155,0.65)]'
+                    : 'tap-active h-8 px-1.5 rounded-xl bg-emerald-400/10 active:bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold flex items-center justify-center gap-1 transition';
+            }
+
+            updateMediaSessionMetadata();
+        }
+
+        // ==========================================
+        // 7. BAND CARDS UI & CROSSOVER LOGIC
+        // ==========================================
+        function updateLinkButtonUI() {
+            const btn = document.getElementById('btn-link-crossover');
+            if (!btn) return;
+            btn.setAttribute('aria-pressed', String(isLinkCrossover));
+            if (isLinkCrossover) {
+                btn.className = 'tap-active h-8 px-1.5 rounded-xl bg-cyan-400/15 border border-cyan-400/55 text-cyan-200 text-[11px] font-semibold flex items-center justify-center gap-1 transition shadow-[0_0_12px_-5px_rgba(0,229,255,0.65)]';
+                btn.innerHTML = `${SVG_LINK}<span class="truncate">ล็อกต่อ</span>`;
+            } else {
+                btn.className = 'tap-active h-8 px-1.5 rounded-xl bg-white/5 border border-white/15 text-slate-400 text-[11px] font-medium flex items-center justify-center gap-1 transition';
+                btn.innerHTML = `${SVG_UNLINK}<span class="truncate">อิสระ</span>`;
+            }
+        }
+
+        function renderBandCards() {
+            const container = document.getElementById('bands-container');
+            if (!container) return;
+
+            const fragment = document.createDocumentFragment();
+
+            bands.forEach((band) => {
+                const card = document.createElement('div');
+                card.className = `band-card rounded-2xl border p-3.5 flex flex-col gap-3 ${
+                    band.enabled
+                        ? band.activeCardClass
+                        : 'bg-[#0c071f]/70 border-white/10 opacity-55'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-[12px] font-mono font-bold px-2.5 py-0.5 rounded-lg border shrink-0 ${band.badgeBg}">${band.code}</span>
+                            <div class="min-w-0">
+                                <p class="text-[13px] font-semibold text-white truncate leading-tight">${band.label}</p>
+                                <p class="text-[11px] font-mono text-violet-200/70 leading-tight mt-0.5">${band.minHz.toLocaleString()}–${band.maxHz.toLocaleString()} Hz</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="toggleBandEnable(${band.id})" aria-label="เปิดหรือปิด ${band.code}" aria-pressed="${band.enabled}"
+                            class="w-12 h-7 rounded-full transition-all relative shrink-0 focus:outline-none ${band.enabled ? band.switchOnClass : 'bg-white/15'}">
+                            <span class="block w-5 h-5 rounded-full bg-white shadow-md transition-transform ${
+                                band.enabled ? 'translate-x-6' : 'translate-x-1'
+                            }"></span>
+                        </button>
+                    </div>
+
+                    <div class="w-full h-2 bg-[#060312] border border-white/10 rounded-full overflow-hidden">
+                        <div id="meter-bar-${band.id}" class="h-full rounded-full" style="width: ${band.lastWidthStr}; background-color: ${band.colorHex}; box-shadow: ${band.glowShadow};"></div>
+                    </div>
+
+                    <div class="bg-[#060312]/80 border border-white/10 rounded-xl p-2.5 flex items-end gap-2">
+                        <div class="flex-1 min-w-0">
+                            <label for="band-min-${band.id}" class="block text-[11px] font-medium text-violet-300/75 mb-1">ต่ำสุด (Hz)</label>
+                            <input id="band-min-${band.id}" type="number" inputmode="numeric" enterkeyhint="done" min="0" max="21990" value="${band.minHz}"
+                                onchange="updateBandFreq(${band.id}, 'min', this.value)"
+                                onkeydown="if(event.key==='Enter'){this.blur();}"
+                                class="w-full bg-[#120b2c] border border-white/15 ${band.focusBorder} rounded-lg px-2.5 py-1.5 text-[16px] font-mono font-semibold text-white focus:outline-none transition-colors">
+                        </div>
+                        <span class="text-violet-300/50 font-mono text-[14px] pb-2 select-none">–</span>
+                        <div class="flex-1 min-w-0">
+                            <label for="band-max-${band.id}" class="block text-[11px] font-medium text-violet-300/75 mb-1">สูงสุด (Hz)</label>
+                            <input id="band-max-${band.id}" type="number" inputmode="numeric" enterkeyhint="done" min="10" max="22000" value="${band.maxHz}"
+                                onchange="updateBandFreq(${band.id}, 'max', this.value)"
+                                onkeydown="if(event.key==='Enter'){this.blur();}"
+                                class="w-full bg-[#120b2c] border border-white/15 ${band.focusBorder} rounded-lg px-2.5 py-1.5 text-[16px] font-mono font-semibold text-white focus:outline-none transition-colors">
+                        </div>
+                    </div>
+                `;
+
+                band.meterEl = card.querySelector(`#meter-bar-${band.id}`);
+                fragment.appendChild(card);
+            });
+
+            container.innerHTML = '';
+            container.appendChild(fragment);
+        }
+
+        function toggleBandEnable(id) {
+            initAudioSystem();
+            const band = bands.find((b) => b.id === id);
+            if (!band) return;
+            band.enabled = !band.enabled;
+            if (!band.enabled) band.smoothedPeak = 0;
+            updateAllBandsDSP();
+            renderBandCards();
+            saveSettings(true);
+        }
+
+        function updateBandFreq(id, bound, rawVal) {
+            initAudioSystem();
+            const idx = bands.findIndex((b) => b.id === id);
+            if (idx === -1) return;
+            const band = bands[idx];
+
+            const trimmed = String(rawVal).trim();
+            const parsed = Number(trimmed);
+            if (trimmed === '' || !Number.isFinite(parsed)) {
+                renderBandCards();
+                return;
+            }
+
+            let val = Math.round(Math.max(0, Math.min(22000, parsed)));
+
+            if (bound === 'min') {
+                const lowerLimit = isLinkCrossover && idx > 0 ? bands[idx - 1].minHz + 11 : 0;
+                const upperLimit = band.maxHz - 10;
+                val = Math.max(lowerLimit, Math.min(upperLimit, val));
+                band.minHz = val;
+
+                if (isLinkCrossover && idx > 0) {
+                    bands[idx - 1].maxHz = Math.max(bands[idx - 1].minHz + 10, val - 1);
+                }
+            } else {
+                const lowerLimit = band.minHz + 10;
+                const upperLimit = isLinkCrossover && idx < bands.length - 1 ? bands[idx + 1].maxHz - 11 : 22000;
+                val = Math.max(lowerLimit, Math.min(upperLimit, val));
+                band.maxHz = val;
+
+                if (isLinkCrossover && idx < bands.length - 1) {
+                    bands[idx + 1].minHz = Math.min(bands[idx + 1].maxHz - 10, val + 1);
+                }
+            }
+
+            updateAllBandsDSP();
+            renderBandCards();
+            saveSettings(true);
+        }
+
+        // ==========================================
+        // 8. SINGLE-FILE WAV DECODER & PLAYER
+        // ==========================================
+        function readWavBitDepth(arrayBuffer) {
+            try {
+                const view = new DataView(arrayBuffer);
+                if (view.byteLength < 44) return null;
+                let offset = 12;
+                while (offset + 8 <= view.byteLength) {
+                    const id = String.fromCharCode(
+                        view.getUint8(offset),
+                        view.getUint8(offset + 1),
+                        view.getUint8(offset + 2),
+                        view.getUint8(offset + 3)
+                    );
+                    const size = view.getUint32(offset + 4, true);
+                    if (id === 'fmt ' && offset + 24 <= view.byteLength) {
+                        const fmt = view.getUint16(offset + 8, true);
+                        const bits = view.getUint16(offset + 22, true);
+                        const isFloat = fmt === 3 || (fmt === 0xfffe && offset + 34 <= view.byteLength && view.getUint16(offset + 32, true) === 3);
+                        return bits > 0 ? `${bits}-bit${isFloat ? ' Float' : ''}` : null;
+                    }
+                    const nextOffset = offset + 8 + size + (size % 2);
+                    if (nextOffset <= offset) break;
+                    offset = nextOffset;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        // ตัวถอดรหัส RIFF/WAV สำรอง (รองรับ PCM 8/16/24/32-bit, IEEE Float 32/64-bit และ WAVE_FORMAT_EXTENSIBLE)
+        function decodeWavManually(arrayBuffer) {
+            const view = new DataView(arrayBuffer);
+            if (view.byteLength < 44) throw new Error('Invalid WAV size');
+
+            let offset = 12;
+            let audioFormat = 1;
+            let numChannels = 0;
+            let sampleRate = 0;
+            let bitsPerSample = 0;
+            let dataOffset = -1;
+            let dataSize = 0;
+
+            while (offset + 8 <= view.byteLength) {
+                const id = String.fromCharCode(
+                    view.getUint8(offset),
+                    view.getUint8(offset + 1),
+                    view.getUint8(offset + 2),
+                    view.getUint8(offset + 3)
+                );
+                const size = view.getUint32(offset + 4, true);
+
+                if (id === 'fmt ' && offset + 24 <= view.byteLength) {
+                    audioFormat = view.getUint16(offset + 8, true);
+                    numChannels = view.getUint16(offset + 10, true);
+                    sampleRate = view.getUint32(offset + 12, true);
+                    bitsPerSample = view.getUint16(offset + 22, true);
+                    if (audioFormat === 0xfffe && offset + 34 <= view.byteLength) {
+                        audioFormat = view.getUint16(offset + 32, true);
+                    }
+                } else if (id === 'data') {
+                    dataOffset = offset + 8;
+                    const available = Math.max(0, view.byteLength - dataOffset);
+                    dataSize = size === 0 || size > available ? available : size;
+                    break;
+                }
+                const nextOffset = offset + 8 + size + (size % 2);
+                if (nextOffset <= offset) break;
+                offset = nextOffset;
+            }
+
+            const bytesPerSample = bitsPerSample / 8;
+            if (dataOffset < 0 || numChannels <= 0 || sampleRate <= 0 || bytesPerSample <= 0) {
+                throw new Error('Unsupported or corrupted WAV header');
+            }
+
+            const frameCount = Math.floor(dataSize / (bytesPerSample * numChannels));
+            if (frameCount <= 0) throw new Error('Empty WAV audio data');
+
+            const audioBuffer = audioCtx.createBuffer(numChannels, frameCount, sampleRate);
+            const isFloat = audioFormat === 3;
+
+            for (let ch = 0; ch < numChannels; ch++) {
+                const channelData = audioBuffer.getChannelData(ch);
+                for (let i = 0; i < frameCount; i++) {
+                    const bytePos = dataOffset + (i * numChannels + ch) * bytesPerSample;
+                    let sample = 0;
+                    if (isFloat && bitsPerSample === 32) {
+                        sample = view.getFloat32(bytePos, true);
+                    } else if (isFloat && bitsPerSample === 64) {
+                        sample = view.getFloat64(bytePos, true);
+                    } else if (bitsPerSample === 8) {
+                        sample = (view.getUint8(bytePos) - 128) / 128;
+                    } else if (bitsPerSample === 16) {
+                        sample = view.getInt16(bytePos, true) / 32768;
+                    } else if (bitsPerSample === 24) {
+                        const b0 = view.getUint8(bytePos);
+                        const b1 = view.getUint8(bytePos + 1);
+                        const b2 = view.getInt8(bytePos + 2);
+                        sample = ((b2 << 16) | (b1 << 8) | b0) / 8388608;
+                    } else if (bitsPerSample === 32) {
+                        sample = view.getInt32(bytePos, true) / 2147483648;
+                    }
+                    channelData[i] = Number.isFinite(sample) ? Math.max(-1, Math.min(1, sample)) : 0;
+                }
+            }
+            return audioBuffer;
+        }
+
+        function resetClipIndicator() {
+            if (!isClipped) return;
+            isClipped = false;
+            if (clipDotEl) clipDotEl.className = 'w-1.5 h-1.5 rounded-full bg-white/10 transition-colors shrink-0';
+            if (clipLabelEl) clipLabelEl.textContent = '0 dB';
+        }
+
+        async function loadAudioFile(file) {
+            if (!file) return;
+            const isValid = file.name.toLowerCase().endsWith('.wav') || file.type.startsWith('audio/');
+            if (!isValid) {
+                showToast('กรุณาเลือกไฟล์เสียง .WAV เท่านั้น', 'warning');
+                return;
+            }
+
+            initAudioSystem();
+            const fileNameEl = document.getElementById('file-name');
+            const fileMetaEl = document.getElementById('file-meta');
+            if (fileNameEl) fileNameEl.textContent = `กำลังโหลด: ${file.name}...`;
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                currentBitDepth = readWavBitDepth(arrayBuffer);
+
+                let buffer = null;
+                try {
+                    buffer = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+                } catch (nativeErr) {
+                    buffer = decodeWavManually(arrayBuffer);
+                }
+
+                if (!buffer) throw new Error('Empty decoded buffer');
+
+                stopPlayback();
+                resetClipIndicator();
+                decodedAudioBuffer = buffer;
+                currentTrackName = file.name;
+                wavPauseOffset = 0;
+
+                if (fileNameEl) fileNameEl.textContent = file.name;
+                if (fileMetaEl) {
+                    const chLabel = buffer.numberOfChannels === 1 ? 'Mono' : buffer.numberOfChannels === 2 ? 'Stereo' : `${buffer.numberOfChannels} CH`;
+                    const parts = [`${buffer.sampleRate.toLocaleString()} Hz`];
+                    if (currentBitDepth) parts.push(currentBitDepth);
+                    parts.push(chLabel, formatTime(buffer.duration));
+                    fileMetaEl.textContent = parts.join(' • ');
+                }
+
+                const totalDurEl = document.getElementById('total-duration');
+                if (totalDurEl) totalDurEl.textContent = formatTime(buffer.duration);
+                setCurTimeText(0);
+
+                if (seekBarEl) {
+                    seekBarEl.max = buffer.duration;
+                    seekBarEl.disabled = false;
+                }
+                syncSeekBarProgress(0, buffer.duration);
+
+                const playBtn = document.getElementById('btn-play-pause');
+                const stopBtn = document.getElementById('btn-stop');
+                const unloadBtn = document.getElementById('btn-unload-file');
+                if (playBtn) playBtn.disabled = false;
+                if (stopBtn) stopBtn.disabled = false;
+                if (unloadBtn) {
+                    unloadBtn.classList.remove('hidden');
+                    unloadBtn.classList.add('flex');
+                }
+
+                updateMediaSessionMetadata();
+                updateMediaSessionPosition(0);
+                startPlayback(0);
+                showToast(`โหลดไฟล์ “${file.name}” สำเร็จ`, 'success');
+            } catch (err) {
+                console.error('Failed to decode WAV file:', err);
+                if (fileNameEl) fileNameEl.textContent = 'ไม่สามารถอ่านไฟล์นี้ได้ — ลองเลือกไฟล์ใหม่';
+                if (fileMetaEl) fileMetaEl.textContent = 'รองรับไฟล์ WAV 8/16/24/32-bit';
+                showToast('เกิดข้อผิดพลาดในการถอดรหัสไฟล์เสียง', 'error');
+            }
+        }
+
+        function unloadAudioFile() {
+            stopPlayback();
+            resetClipIndicator();
+            decodedAudioBuffer = null;
+            currentTrackName = '';
+            currentBitDepth = null;
+
+            const fileNameEl = document.getElementById('file-name');
+            const fileMetaEl = document.getElementById('file-meta');
+            const totalDurEl = document.getElementById('total-duration');
+            const playBtn = document.getElementById('btn-play-pause');
+            const stopBtn = document.getElementById('btn-stop');
+            const unloadBtn = document.getElementById('btn-unload-file');
+
+            if (fileNameEl) fileNameEl.textContent = 'ยังไม่มีเพลง — แตะ “เลือกไฟล์ WAV”';
+            if (fileMetaEl) fileMetaEl.textContent = 'รองรับไฟล์ WAV 8/16/24/32-bit';
+            if (totalDurEl) totalDurEl.textContent = '00:00.0';
+            setCurTimeText(0);
+            if (seekBarEl) {
+                seekBarEl.disabled = true;
+                seekBarEl.max = 100;
+            }
+            syncSeekBarProgress(0, 100);
+            if (playBtn) playBtn.disabled = true;
+            if (stopBtn) stopBtn.disabled = true;
+            if (unloadBtn) {
+                unloadBtn.classList.add('hidden');
+                unloadBtn.classList.remove('flex');
+            }
+            updateMediaSessionMetadata();
+            updateMediaSessionBadgeUI();
+            showToast('นำไฟล์เสียงออกแล้ว', 'info');
+        }
+
+        function updatePlayPauseUI(playing) {
+            if (playing === lastPlayingState) return;
+            lastPlayingState = playing;
+
+            const playBtn = document.getElementById('btn-play-pause');
+            const indicator = document.getElementById('status-indicator');
+            const eq = document.getElementById('playing-eq');
+            const headerPill = document.getElementById('header-status-pill');
+            const headerDot = document.getElementById('header-live-dot');
+            const headerText = document.getElementById('header-live-text');
+
+            if (playBtn) playBtn.innerHTML = playing ? SVG_PAUSE : SVG_PLAY;
+            if (indicator) {
+                indicator.className = playing
+                    ? 'w-2.5 h-2.5 rounded-full bg-[#00f59b] shadow-[0_0_10px_#00f59b] animate-pulse shrink-0 transition-colors'
+                    : 'w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0 transition-colors';
+            }
+            if (eq) {
+                eq.classList.toggle('hidden', !playing);
+                eq.classList.toggle('flex', playing);
+            }
+            if (headerPill && headerDot && headerText) {
+                if (playing) {
+                    headerPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/60 text-emerald-300 shadow-[0_0_14px_-2px_rgba(0,245,155,0.65)] shrink-0 transition-colors';
+                    headerDot.className = 'w-2 h-2 rounded-full bg-[#00f59b] shadow-[0_0_8px_#00f59b] animate-pulse shrink-0 transition-colors';
+                    headerText.textContent = 'กำลังส่งคลื่น';
+                } else {
+                    headerPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/15 text-violet-200 shrink-0 transition-colors';
+                    headerDot.className = 'w-2 h-2 rounded-full bg-slate-500 shrink-0 transition-colors';
+                    headerText.textContent = 'สแตนด์บาย';
+                }
+            }
+
+            if (isMediaSessionSupported) {
+                try {
+                    navigator.mediaSession.playbackState = playing ? 'playing' : (decodedAudioBuffer ? 'paused' : 'none');
+                } catch (err) {}
+            }
+            updateMediaSessionBadgeUI();
+        }
+
+        function clearActiveSource() {
+            if (!activeWavSource) return;
+            try {
+                activeWavSource.onended = null;
+                activeWavSource.stop();
+                activeWavSource.disconnect();
+            } catch (e) {}
+            activeWavSource = null;
+        }
+
+        function startPlayback(offsetSeconds = 0) {
+            if (!decodedAudioBuffer) return;
+            initAudioSystem();
+            clearActiveSource();
+
+            const clampedOffset = Math.max(0, Math.min(offsetSeconds, Math.max(0, decodedAudioBuffer.duration - 0.01)));
+            const source = audioCtx.createBufferSource();
+            source.buffer = decodedAudioBuffer;
+            source.connect(wavInputGainNode);
+
+            wavStartTime = audioCtx.currentTime - clampedOffset;
+            wavPauseOffset = clampedOffset;
+            isWavPlaying = true;
+            activeWavSource = source;
+            updatePlayPauseUI(true);
+            updateMediaSessionPosition(clampedOffset);
+
+            if (isWakeLockEnabled) requestWakeLock();
+
+            source.onended = () => {
+                if (!isWavPlaying || source !== activeWavSource) return;
+                activeWavSource = null;
+                isWavPlaying = false;
+                wavPauseOffset = 0;
+
+                if (isRepeat) {
+                    startPlayback(0);
+                } else {
+                    syncSeekBarProgress(0, decodedAudioBuffer ? decodedAudioBuffer.duration : 0);
+                    setCurTimeText(0);
+                    updatePlayPauseUI(false);
+                    updateMediaSessionPosition(0);
+                    releaseWakeLock();
+                }
+            };
+
+            source.start(0, clampedOffset);
+        }
+
+        function pausePlayback() {
+            if (!isWavPlaying || !activeWavSource || !audioCtx) return;
+            wavPauseOffset = audioCtx.currentTime - wavStartTime;
+            isWavPlaying = false;
+            clearActiveSource();
+            updatePlayPauseUI(false);
+            updateMediaSessionPosition(wavPauseOffset);
+            releaseWakeLock();
+        }
+
+        function stopPlayback() {
+            isWavPlaying = false;
+            wavPauseOffset = 0;
+            clearActiveSource();
+
+            syncSeekBarProgress(0, decodedAudioBuffer ? decodedAudioBuffer.duration : 0);
+            setCurTimeText(0);
+            updatePlayPauseUI(false);
+            updateMediaSessionPosition(0);
+            releaseWakeLock();
+        }
+
+        function updateLoopButtonUI() {
+            const btn = document.getElementById('btn-loop');
+            const textEl = document.getElementById('loop-mode-text');
+            if (!btn || !textEl) return;
+            btn.setAttribute('aria-pressed', String(isRepeat));
+            if (isRepeat) {
+                textEl.textContent = 'วนเพลงซ้ำ: ON';
+                btn.className = 'tap-active h-11 px-3.5 rounded-full bg-emerald-400/15 border border-emerald-400/55 text-emerald-300 text-[12px] font-semibold flex items-center justify-center gap-1.5 transition shadow-[0_0_16px_-6px_rgba(0,245,155,0.65)] shrink-0';
+            } else {
+                textEl.textContent = 'วนเพลงซ้ำ: OFF';
+                btn.className = 'tap-active h-11 px-3.5 rounded-full bg-white/5 border border-white/15 text-slate-400 text-[12px] font-medium flex items-center justify-center gap-1.5 transition shrink-0';
+            }
+        }
+
+        function updateLimiterButtonUI() {
+            const btn = document.getElementById('btn-limiter');
+            if (!btn) return;
+            btn.setAttribute('aria-pressed', String(isLimiterOn));
+
+            if (isLimiterOn) {
+                btn.className = 'tap-active h-11 bg-amber-400/15 text-amber-300 border border-amber-400/60 font-semibold px-3 rounded-xl flex items-center justify-center gap-1.5 transition shadow-[0_0_18px_-6px_rgba(251,191,36,0.65)] text-[13px]';
+                btn.innerHTML = `${SVG_SHIELD_ON}<span>Limiter: ON</span><span id="limiter-active-dot" class="w-2 h-2 rounded-full bg-emerald-400/70 shrink-0 transition-colors"></span>`;
+            } else {
+                btn.className = 'tap-active h-11 bg-white/5 text-slate-400 border border-white/15 font-medium px-3 rounded-xl flex items-center justify-center gap-1.5 transition text-[13px]';
+                btn.innerHTML = `${SVG_SHIELD_OFF}<span>Limiter: OFF</span><span id="limiter-active-dot" class="w-2 h-2 rounded-full bg-slate-600 shrink-0 transition-colors"></span>`;
+            }
+            limiterActiveDotEl = document.getElementById('limiter-active-dot');
+            lastGrState = '';
+            lastGrText = '';
+        }
+
+        // ==========================================
+        // 9. EVENT LISTENERS & KEYBOARD SHORTCUTS
+        // ==========================================
+        document.getElementById('audio-upload').addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) loadAudioFile(file);
+            e.target.value = '';
+        });
+
+        const dropZone = document.getElementById('drop-zone');
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-cyan-400', 'bg-cyan-950/30');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-cyan-400', 'bg-cyan-950/30');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-cyan-400', 'bg-cyan-950/30');
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) loadAudioFile(file);
+        });
+
+        document.getElementById('btn-unload-file').addEventListener('click', unloadAudioFile);
+
+        document.getElementById('btn-play-pause').addEventListener('click', () => {
+            if (!decodedAudioBuffer) return;
+            resetClipIndicator();
+            if (isWavPlaying) pausePlayback();
+            else startPlayback(wavPauseOffset);
+        });
+
+        document.getElementById('btn-stop').addEventListener('click', () => {
+            resetClipIndicator();
+            stopPlayback();
+        });
+
+        document.getElementById('btn-loop').addEventListener('click', () => {
+            isRepeat = !isRepeat;
+            updateLoopButtonUI();
+            saveSettings(true);
+        });
+
+        // เลื่อน seek-bar แบบลื่นไม่เกิดเสียงกระตุก (preview ตอนลาก, กระโดดเสียงตอนปล่อย)
+        const seekInput = document.getElementById('seek-bar');
+        seekInput.addEventListener('input', (e) => {
+            if (!decodedAudioBuffer) return;
+            isScrubbing = true;
+            const targetSec = Number(e.target.value);
+            syncSeekBarProgress(targetSec, decodedAudioBuffer.duration);
+            setCurTimeText(targetSec);
+            if (!isWavPlaying) wavPauseOffset = targetSec;
+        });
+        seekInput.addEventListener('change', (e) => {
+            isScrubbing = false;
+            if (!decodedAudioBuffer) return;
+            seekTo(Number(e.target.value));
+        });
+        seekInput.addEventListener('pointercancel', () => { isScrubbing = false; });
+
+        document.getElementById('btn-limiter').addEventListener('click', () => {
+            initAudioSystem();
+            isLimiterOn = !isLimiterOn;
+            if (limiterNode && audioCtx) {
+                limiterNode.threshold.setTargetAtTime(isLimiterOn ? -1.5 : 0.0, audioCtx.currentTime, 0.015);
+                limiterNode.knee.setTargetAtTime(isLimiterOn ? 3.0 : 0.0, audioCtx.currentTime, 0.015);
+                limiterNode.ratio.setTargetAtTime(isLimiterOn ? 20.0 : 1.0, audioCtx.currentTime, 0.015);
+            }
+            updateLimiterButtonUI();
+            saveSettings(true);
+            showToast(isLimiterOn ? 'เปิด Limiter ป้องกันเสียงแตกแล้ว' : 'ปิด Limiter — ระวังสัญญาณเกิน 0 dB', isLimiterOn ? 'success' : 'warning');
+        });
+
+        document.getElementById('btn-wakelock').addEventListener('click', async () => {
+            if (!isWakeLockSupported) {
+                showToast('เบราว์เซอร์นี้ไม่รองรับโหมดกันหน้าจอดับอัตโนมัติ', 'warning');
+                return;
+            }
+            isWakeLockEnabled = !isWakeLockEnabled;
+            if (isWakeLockEnabled) {
+                if (isWavPlaying) {
+                    await requestWakeLock();
+                    showToast('เปิดกันหน้าจอดับแล้ว (ทำงานอยู่ขณะเล่นเพลง)', 'success');
+                } else {
+                    updateWakeLockUI();
+                    showToast('เตรียมกันหน้าจอดับไว้แล้ว — จะทำงานเมื่อเริ่มเล่นเพลง', 'info');
+                }
+            } else {
+                await releaseWakeLock();
+                showToast('ปิดโหมดกันหน้าจอดับแล้ว', 'info');
+            }
+            saveSettings(true);
+        });
+
+        document.getElementById('btn-storage').addEventListener('click', () => {
+            saveSettings(true);
+            const timeMsg = lastSavedAtText ? ` (บันทึกล่าสุด ${lastSavedAtText} น.)` : '';
+            showToast(`บันทึกค่าความถี่ Hz ลงเครื่องแล้ว${timeMsg}`, 'success');
+        });
+
+        document.getElementById('btn-mediasession').addEventListener('click', () => {
+            if (!isMediaSessionSupported) {
+                showToast('เบราว์เซอร์นี้ไม่รองรับการควบคุมผ่านหน้าจอล็อก', 'warning');
+                return;
+            }
+            if (decodedAudioBuffer) {
+                updateMediaSessionMetadata();
+                showToast('เชื่อมต่อหน้าจอล็อกแล้ว (เล่น/หยุด/เลื่อนเวลาได้)', 'info');
+            } else {
+                showToast('เลือกไฟล์ WAV เพื่อใช้งานปุ่มควบคุมบนหน้าจอล็อก', 'info');
+            }
+        });
+
+        // ปุ่มลัด 1 แตะสำหรับแผง 5 ย่านความถี่
+        document.getElementById('btn-all-on').addEventListener('click', () => {
+            initAudioSystem();
+            bands.forEach((b) => { b.enabled = true; });
+            updateAllBandsDSP();
+            renderBandCards();
+            saveSettings(true);
+        });
+
+        document.getElementById('btn-all-off').addEventListener('click', () => {
+            initAudioSystem();
+            bands.forEach((b) => {
+                b.enabled = false;
+                b.smoothedPeak = 0;
+            });
+            updateAllBandsDSP();
+            renderBandCards();
+            saveSettings(true);
+        });
+
+        document.getElementById('btn-link-crossover').addEventListener('click', () => {
+            isLinkCrossover = !isLinkCrossover;
+            updateLinkButtonUI();
+            saveSettings(true);
+            showToast(isLinkCrossover ? 'ล็อกรอยต่อความถี่ช่องข้างเคียงอัตโนมัติ' : 'ปรับช่วงความถี่แต่ละช่องแยกอิสระ', 'info');
+        });
+
+        document.getElementById('btn-reset-bands').addEventListener('click', () => {
+            initAudioSystem();
+            bands.forEach((b, i) => {
+                b.minHz = DEFAULT_RANGES[i][0];
+                b.maxHz = DEFAULT_RANGES[i][1];
+                b.enabled = true;
+            });
+            isLinkCrossover = true;
+            updateLinkButtonUI();
+            updateAllBandsDSP();
+            renderBandCards();
+            saveSettings(true);
+            showToast('คืนค่าช่วงความถี่มาตรฐาน 0–4,999 Hz แล้ว', 'success');
+        });
+
+        document.getElementById('master-meter-segments').addEventListener('click', resetClipIndicator);
+
+        // คีย์ลัดสำหรับใช้งานบนคอมพิวเตอร์ / iPad Keyboard
+        document.addEventListener('keydown', (e) => {
+            const tag = e.target && e.target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+
+            if (e.code === 'Space' && decodedAudioBuffer) {
+                e.preventDefault();
+                resetClipIndicator();
+                if (isWavPlaying) pausePlayback();
+                else startPlayback(wavPauseOffset);
+            } else if (e.key === 'ArrowLeft' && decodedAudioBuffer) {
+                e.preventDefault();
+                seekTo(getCurrentPlaybackPosition() - 5);
+            } else if (e.key === 'ArrowRight' && decodedAudioBuffer) {
+                e.preventDefault();
+                seekTo(getCurrentPlaybackPosition() + 5);
+            } else if (e.key >= '1' && e.key <= '5') {
+                toggleBandEnable(Number(e.key));
+            } else if (e.key.toLowerCase() === 'l') {
+                isRepeat = !isRepeat;
+                updateLoopButtonUI();
+                saveSettings(true);
+            }
+        });
+
+        // ==========================================
+        // 10. REAL-TIME UI SYNC, LIMITER GR & LED METER
+        // ==========================================
+        function initMeterSegments() {
+            const container = document.getElementById('master-meter-segments');
+            if (!container) return;
+            container.innerHTML = '';
+            meterSegElements = [];
+
+            for (let i = 0; i < METER_SEGMENT_COUNT; i++) {
+                const seg = document.createElement('span');
+                seg.className = `${METER_SEG_BASE} bg-white/[0.06]`;
+                seg.dataset.state = 'off';
+                container.appendChild(seg);
+                meterSegElements.push(seg);
+            }
+        }
+
+        function getMeterSegmentClass(index, mode) {
+            if (mode === 'off') return `${METER_SEG_BASE} bg-white/[0.06]`;
+            if (mode === 'peak') {
+                if (index >= 13) return `${METER_SEG_BASE} bg-[#ff2e7a] shadow-[0_0_10px_#ff2e7a]`;
+                if (index >= 10) return `${METER_SEG_BASE} bg-amber-300 shadow-[0_0_8px_#fbbf24]`;
+                if (index >= 5) return `${METER_SEG_BASE} bg-[#00f59b] shadow-[0_0_8px_#00f59b]`;
+                return `${METER_SEG_BASE} bg-[#00e5ff] shadow-[0_0_8px_#00e5ff]`;
+            }
+            if (index >= 13) return `${METER_SEG_BASE} bg-[#ff2e7a] shadow-[0_0_9px_rgba(255,46,122,0.85)]`;
+            if (index >= 10) return `${METER_SEG_BASE} bg-[#ff9e00] shadow-[0_0_8px_rgba(255,158,0,0.8)]`;
+            if (index >= 5) return `${METER_SEG_BASE} bg-[#00f59b] shadow-[0_0_8px_rgba(0,245,155,0.75)]`;
+            return `${METER_SEG_BASE} bg-[#00e5ff] shadow-[0_0_8px_rgba(0,229,255,0.75)]`;
+        }
+
+        function updateLimiterGRMeter(nowMs) {
+            if (!grBarEl || !grDotEl || !grValueEl) return;
+
+            if (!isLimiterOn) {
+                smoothedGrDb = 0;
+                if (lastGrState !== 'off') {
+                    lastGrState = 'off';
+                    lastGrText = 'OFF';
+                    grBarEl.style.transform = 'scaleX(0)';
+                    grDotEl.className = 'w-2 h-2 rounded-full bg-slate-600 transition-colors shrink-0';
+                    grValueEl.textContent = 'OFF';
+                    grValueEl.className = `${GR_VALUE_BASE} text-slate-500`;
+                    if (limiterActiveDotEl) {
+                        limiterActiveDotEl.className = 'w-2 h-2 rounded-full bg-slate-600 shrink-0 transition-colors';
+                    }
+                }
+                return;
+            }
+
+            let rawGrDb = 0;
+            if (limiterNode && isWavPlaying && Number.isFinite(limiterNode.reduction)) {
+                rawGrDb = Math.max(-24, Math.min(0, -Math.abs(limiterNode.reduction)));
+            }
+
+            if (rawGrDb < smoothedGrDb) {
+                smoothedGrDb = rawGrDb;
+            } else {
+                smoothedGrDb += (rawGrDb - smoothedGrDb) * 0.22;
+                if (Math.abs(smoothedGrDb) < 0.08) smoothedGrDb = 0;
+            }
+
+            const grScale = Math.min(1, Math.abs(smoothedGrDb) / 24);
+            grBarEl.style.transform = `scaleX(${grScale.toFixed(3)})`;
+
+            let nextState = 'idle';
+            if (smoothedGrDb <= -6) nextState = 'heavy';
+            else if (smoothedGrDb <= -0.3) nextState = 'active';
+
+            if (nextState !== lastGrState) {
+                lastGrState = nextState;
+                if (nextState === 'heavy') {
+                    grBarEl.style.background = 'linear-gradient(270deg, #ff9e00, #ff2e7a)';
+                    grDotEl.className = 'w-2 h-2 rounded-full bg-[#ff2e7a] shadow-[0_0_8px_#ff2e7a] shrink-0';
+                    grValueEl.className = `${GR_VALUE_BASE} text-[#ff4d8d]`;
+                    if (limiterActiveDotEl) {
+                        limiterActiveDotEl.className = 'w-2 h-2 rounded-full bg-[#ff2e7a] shadow-[0_0_8px_#ff2e7a] gr-clamp-pulse shrink-0';
+                    }
+                } else if (nextState === 'active') {
+                    grBarEl.style.background = 'linear-gradient(270deg, #fbbf24, #ff6a00)';
+                    grDotEl.className = 'w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fbbf24] shrink-0';
+                    grValueEl.className = `${GR_VALUE_BASE} text-amber-300`;
+                    if (limiterActiveDotEl) {
+                        limiterActiveDotEl.className = 'w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_8px_#fbbf24] shrink-0';
+                    }
+                } else {
+                    grBarEl.style.background = 'transparent';
+                    grDotEl.className = 'w-2 h-2 rounded-full bg-emerald-400/75 transition-colors shrink-0';
+                    grValueEl.className = `${GR_VALUE_BASE} text-emerald-300/85`;
+                    if (limiterActiveDotEl) {
+                        limiterActiveDotEl.className = 'w-2 h-2 rounded-full bg-emerald-400/70 shrink-0 transition-colors';
+                    }
+                }
+            }
+
+            const nextText = smoothedGrDb === 0 ? '0.0 dB' : `${smoothedGrDb.toFixed(1)} dB`;
+            if (nextText !== lastGrText && (smoothedGrDb === 0 || nowMs - lastGrTextTime >= 80)) {
+                lastGrTextTime = nowMs;
+                lastGrText = nextText;
+                grValueEl.textContent = nextText;
+            }
+        }
+
+        function updateUIFrame(timestamp) {
+            const nowMs = timestamp || performance.now();
+
+            if (isWavPlaying && decodedAudioBuffer && audioCtx && !isScrubbing) {
+                const elapsed = audioCtx.currentTime - wavStartTime;
+                const clamped = Math.max(0, Math.min(elapsed, decodedAudioBuffer.duration));
+                syncSeekBarProgress(clamped, decodedAudioBuffer.duration);
+                setCurTimeText(clamped);
+
+                if (nowMs - lastMediaPosSyncTime > 1000) {
+                    lastMediaPosSyncTime = nowMs;
+                    updateMediaSessionPosition(clamped);
+                }
+            }
+
+            // มิเตอร์เรืองแสงรายย่าน (พร้อมค่าค้างตกอย่างนุ่มนวล)
+            bands.forEach((band) => {
+                if (!band.meterEl) return;
+                let rawPeak = 0;
+                if (band.nodes && audioCtx && isWavPlaying && band.enabled) {
+                    band.nodes.analyser.getByteTimeDomainData(band.nodes.timeData);
+                    const data = band.nodes.timeData;
+                    for (let i = 0; i < data.length; i++) {
+                        const amp = Math.abs((data[i] - 128) / 128);
+                        if (amp > rawPeak) rawPeak = amp;
+                    }
+                }
+                band.smoothedPeak = rawPeak > band.smoothedPeak ? rawPeak : band.smoothedPeak * 0.78;
+                if (band.smoothedPeak < 0.008) band.smoothedPeak = 0;
+                const nextWidth = `${Math.min(100, Math.round(band.smoothedPeak * 180))}%`;
+                if (band.lastWidthStr !== nextWidth) {
+                    band.lastWidthStr = nextWidth;
+                    band.meterEl.style.width = nextWidth;
+                }
+            });
+
+            updateLimiterGRMeter(nowMs);
+
+            // มิเตอร์ขีด LED 16 ช่อง + ตัวจับยอด Peak & CLIP ขาออกรวม
+            let peak = 0;
+            if (masterAnalyser && masterTimeData && isWavPlaying) {
+                masterAnalyser.getByteTimeDomainData(masterTimeData);
+                for (let i = 0; i < masterTimeData.length; i++) {
+                    const amp = Math.abs((masterTimeData[i] - 128) / 128);
+                    if (amp > peak) peak = amp;
+                }
+            }
+
+            if (isWavPlaying && peak >= 0.985 && !isClipped) {
+                isClipped = true;
+                if (clipDotEl) clipDotEl.className = 'w-1.5 h-1.5 rounded-full bg-[#ff2e7a] shadow-[0_0_8px_#ff2e7a] clip-pulse shrink-0';
+                if (clipLabelEl) clipLabelEl.textContent = 'CLIP';
+            }
+
+            const db = peak > 0.004 ? Math.max(-48, Math.min(0, 20 * Math.log10(peak))) : -Infinity;
+            const litCount = Number.isFinite(db)
+                ? Math.max(1, Math.round(((db + 48) / 48) * METER_SEGMENT_COUNT))
+                : 0;
+
+            if (litCount > meterPeakHoldIdx) {
+                meterPeakHoldIdx = litCount;
+                meterPeakHoldFrames = 18;
+            } else if (meterPeakHoldFrames > 0) {
+                meterPeakHoldFrames--;
+            } else if (meterPeakHoldIdx > litCount) {
+                meterPeakHoldIdx = Math.max(litCount, meterPeakHoldIdx - 0.35);
+            }
+
+            const peakSegIndex = Math.floor(meterPeakHoldIdx) - 1;
+            for (let i = 0; i < meterSegElements.length; i++) {
+                const seg = meterSegElements[i];
+                const nextState = i < litCount ? 'on' : (i === peakSegIndex && peakSegIndex >= 0 ? 'peak' : 'off');
+                if (seg.dataset.state !== nextState) {
+                    seg.dataset.state = nextState;
+                    seg.className = getMeterSegmentClass(i, nextState);
+                }
+            }
+
+            if (meterDbEl) {
+                if (!Number.isFinite(db)) {
+                    if (lastMeterDbText !== '-∞ dB') {
+                        lastMeterDbText = '-∞ dB';
+                        meterDbEl.textContent = '-∞ dB';
+                    }
+                    if (lastMeterDbColor !== 'text-slate-500') {
+                        lastMeterDbColor = 'text-slate-500';
+                        meterDbEl.className = `${METER_DB_BASE} text-slate-500`;
+                    }
+                } else if (nowMs - lastMeterTextTime >= 80) {
+                    lastMeterTextTime = nowMs;
+                    const nextDbText = `${Math.round(db)} dB`;
+                    const nextDbColor = db >= -1 ? 'text-[#ff4d8d]' : db >= -6 ? 'text-amber-300' : 'text-[#00f59b]';
+                    if (nextDbText !== lastMeterDbText) {
+                        lastMeterDbText = nextDbText;
+                        meterDbEl.textContent = nextDbText;
+                    }
+                    if (nextDbColor !== lastMeterDbColor) {
+                        lastMeterDbColor = nextDbColor;
+                        meterDbEl.className = `${METER_DB_BASE} ${nextDbColor}`;
+                    }
+                }
+            }
+
+            requestAnimationFrame(updateUIFrame);
+        }
+
+        // ==========================================
+        // 11. INITIALIZE ON WINDOW LOAD
+        // ==========================================
+        window.onload = function () {
+            try {
+                loadSettings();
+
+                seekBarEl = document.getElementById('seek-bar');
+                curTimeEl = document.getElementById('current-time');
+                meterDbEl = document.getElementById('master-meter-db');
+                grBarEl = document.getElementById('gr-bar');
+                grDotEl = document.getElementById('gr-dot');
+                grValueEl = document.getElementById('gr-value');
+                clipDotEl = document.getElementById('clip-dot');
+                clipLabelEl = document.getElementById('clip-label');
+
+                updateIosClock();
+                setInterval(updateIosClock, 30000);
+                initMeterSegments();
+                updatePlayPauseUI(false);
+                updateLoopButtonUI();
+                updateLimiterButtonUI();
+                updateWakeLockUI();
+                updateLinkButtonUI();
+                updateStorageBadgeUI(false);
+                updateMediaSessionBadgeUI();
+                registerMediaSessionHandlers();
+                renderBandCards();
+                updateAllBandsDSP();
+
+                if (window.lucide) lucide.createIcons();
+
+                if (hasRestoredFromStorage) {
+                    showToast('โหลดช่วงความถี่ Hz ล่าสุดจากเครื่องแล้ว', 'info');
+                }
+
+                requestAnimationFrame(updateUIFrame);
+            } catch (err) {
+                console.error('Initialization error:', err);
+            }
+        };
+    </script>
+</body>
+</html>
