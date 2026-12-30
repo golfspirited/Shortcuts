@@ -1,0 +1,2307 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced 5-Band Hz Router Studio</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ Inter, JetBrains Mono และ Prompt -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลด Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            background-color: #060911;
+            color: #f8fafc;
+            background-image: radial-gradient(circle at 50% 0%, #0f1b33 0%, #060911 75%);
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1120;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        /* Custom Range Sliders */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -5px;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #1e293b;
+            border-radius: 2px;
+        }
+        /* สีของ Thumb ตามแต่ละ Channel */
+        .slider-rose::-webkit-slider-thumb { background: #f43f5e !important; box-shadow: 0 0 8px rgba(244, 63, 94, 0.6) !important; }
+        .slider-amber::-webkit-slider-thumb { background: #f59e0b !important; box-shadow: 0 0 8px rgba(245, 158, 11, 0.6) !important; }
+        .slider-emerald::-webkit-slider-thumb { background: #10b981 !important; box-shadow: 0 0 8px rgba(16, 185, 129, 0.6) !important; }
+        .slider-sky::-webkit-slider-thumb { background: #0ea5e9 !important; box-shadow: 0 0 8px rgba(14, 165, 233, 0.6) !important; }
+        .slider-violet::-webkit-slider-thumb { background: #8b5cf6 !important; box-shadow: 0 0 8px rgba(139, 92, 246, 0.6) !important; }
+        .slider-pink::-webkit-slider-thumb { background: #ec4899 !important; box-shadow: 0 0 8px rgba(236, 72, 153, 0.6) !important; }
+
+        /* Card Glow States สำหรับ 6 ย่านความถี่ */
+        .band-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .band-active-1 {
+            border-color: rgba(244, 63, 94, 0.75);
+            box-shadow: 0 8px 25px -10px rgba(244, 63, 94, 0.25);
+            background: linear-gradient(165deg, rgba(20, 29, 46, 0.95), rgba(45, 16, 26, 0.85));
+        }
+        .band-active-2 {
+            border-color: rgba(245, 158, 11, 0.75);
+            box-shadow: 0 8px 25px -10px rgba(245, 158, 11, 0.25);
+            background: linear-gradient(165deg, rgba(20, 29, 46, 0.95), rgba(45, 32, 14, 0.85));
+        }
+        .band-active-3 {
+            border-color: rgba(16, 185, 129, 0.75);
+            box-shadow: 0 8px 25px -10px rgba(16, 185, 129, 0.25);
+            background: linear-gradient(165deg, rgba(20, 29, 46, 0.95), rgba(14, 42, 34, 0.85));
+        }
+        .band-active-4 {
+            border-color: rgba(14, 165, 233, 0.75);
+            box-shadow: 0 8px 25px -10px rgba(14, 165, 233, 0.25);
+            background: linear-gradient(165deg, rgba(20, 29, 46, 0.95), rgba(14, 34, 54, 0.85));
+        }
+        .band-active-5 {
+            border-color: rgba(139, 92, 246, 0.75);
+            box-shadow: 0 8px 25px -10px rgba(139, 92, 246, 0.25);
+            background: linear-gradient(165deg, rgba(20, 29, 46, 0.95), rgba(32, 20, 56, 0.85));
+        }
+        .band-active-6 {
+            border-color: rgba(236, 72, 153, 0.75);
+            box-shadow: 0 8px 25px -10px rgba(236, 72, 153, 0.25);
+            background: linear-gradient(165deg, rgba(20, 29, 46, 0.95), rgba(52, 16, 38, 0.85));
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start p-3 sm:p-5">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+    <!-- Main Studio Container -->
+    <div class="w-full max-w-7xl bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
+        
+        <!-- Top Header & Master DSP Controls -->
+        <div class="bg-slate-950/90 border-b border-slate-800 p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="p-3 bg-gradient-to-br from-sky-500/20 to-violet-500/20 border border-sky-500/40 rounded-2xl text-sky-400 shadow-inner">
+                    <i data-lucide="audio-waveform" class="w-7 h-7"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Hz Wave Router <span class="text-sky-400">ULTRA 5-CH</span></h1>
+                        <span class="text-[10px] font-mono uppercase bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full">DSP Engine v3.3</span>
+                        <span id="sample-rate-badge" class="text-[10px] font-mono bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full border border-slate-700">48000 Hz</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-400">ส่งคลื่น 5 ย่านความถี่พร้อมกัน (0 - 4,999 Hz) • เล่นไฟล์ WAV ยกอัลบั้ม • วิเคราะห์สเปกตรัมเรียลไทม์</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons: Album Upload, Export WAV, Limiter -->
+            <div class="w-full lg:w-auto flex flex-wrap items-center gap-2">
+                <!-- เลือกหลายเพลง WAV -->
+                <label for="audio-upload-multi" class="flex-1 sm:flex-initial cursor-pointer bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-sky-500/20 text-xs sm:text-sm">
+                    <i data-lucide="files" class="w-4 h-4"></i>
+                    <span>เพิ่มไฟล์ .WAV (หลายเพลง)</span>
+                </label>
+                <input type="file" id="audio-upload-multi" accept=".wav,audio/wav,audio/x-wav,audio/*" multiple class="hidden">
+
+                <!-- เลือกทั้งโฟลเดอร์ / อัลบั้ม -->
+                <label for="audio-upload-folder" class="flex-1 sm:flex-initial cursor-pointer bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 font-medium px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 transition text-xs sm:text-sm">
+                    <i data-lucide="folder-heart" class="w-4 h-4"></i>
+                    <span>เปิดทั้งอัลบั้ม</span>
+                </label>
+                <input type="file" id="audio-upload-folder" accept=".wav,audio/wav,audio/x-wav,audio/*" webkitdirectory directory multiple class="hidden">
+
+                <!-- Export Filtered WAV -->
+                <button id="btn-export-wav" disabled title="บันทึกเสียงที่ผ่านการกรอง 5 ย่านเป็นไฟล์ WAV" class="bg-emerald-600/20 hover:bg-emerald-600/30 disabled:opacity-40 disabled:pointer-events-none text-emerald-300 border border-emerald-500/40 font-medium px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition text-xs sm:text-sm">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Export WAV</span>
+                </button>
+
+                <!-- Limiter -->
+                <button id="btn-limiter" title="ป้องกันเสียงแตกเมื่อเปิดทั้ง 5 ย่านพร้อมกัน" class="bg-amber-500/15 text-amber-300 border border-amber-500/40 font-medium px-3 py-2.5 rounded-xl flex items-center gap-1.5 transition text-xs sm:text-sm">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span>Limiter: ON</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="p-4 sm:p-5 space-y-5">
+
+            <!-- Section 1: Multi-Track Album WAV Player -->
+            <div id="drop-zone" class="w-full bg-slate-950/80 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3.5 transition relative">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <div id="status-indicator" class="w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0"></div>
+                        <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                            <i data-lucide="disc-3" class="w-4 h-4 text-sky-400"></i>
+                            เครื่องเล่นไฟล์ WAV แบบอัลบั้ม (Multi-Track Album)
+                        </h2>
+                    </div>
+                    <button id="btn-generate-test-wav" class="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span>สร้างอัลบั้มทดสอบ 5 ย่าน</span>
+                    </button>
+                </div>
+
+                <!-- Current Track Info & Progress Bar -->
+                <div class="bg-slate-900/70 border border-slate-800/90 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <p id="file-name" class="text-xs sm:text-sm font-semibold text-sky-300 truncate">ยังไม่มีเพลงในอัลบั้ม (ลากไฟล์ .WAV มาวาง หรือกดปุ่มเพิ่มไฟล์ด้านบน)</p>
+                        <span id="track-counter-badge" class="text-[11px] font-mono bg-slate-800 text-slate-400 px-2 py-0.5 rounded shrink-0">0 / 0</span>
+                    </div>
+
+                    <div class="space-y-1">
+                        <input type="range" id="seek-bar" min="0" max="100" value="0" step="0.05" class="w-full" disabled>
+                        <div class="flex justify-between items-center text-[11px] font-mono text-slate-400">
+                            <span id="current-time">00:00.0</span>
+                            <span id="routing-mode-badge" class="text-sky-400">ส่งออกพร้อมกัน: 5 ย่านความถี่</span>
+                            <span id="total-duration">00:00.0</span>
+                        </div>
+                    </div>
+
+                    <!-- Transport Controls (Prev, Play/Pause, Stop, Next, Loop Mode, Speed) -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div class="flex items-center gap-1.5">
+                            <button id="btn-prev-track" disabled title="เพลงก่อนหน้า" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 flex items-center justify-center transition border border-slate-700">
+                                <i data-lucide="skip-back" class="w-4 h-4"></i>
+                            </button>
+                            <button id="btn-play-pause" disabled title="เล่น / หยุดชั่วคราว" class="w-10 h-10 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:bg-slate-800 disabled:text-slate-600 text-slate-950 flex items-center justify-center transition shadow-lg shadow-sky-500/20 disabled:shadow-none">
+                                <i id="icon-play-pause" data-lucide="play" class="w-5 h-5 fill-current"></i>
+                            </button>
+                            <button id="btn-stop" disabled title="หยุดเล่น" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 flex items-center justify-center transition border border-slate-700">
+                                <i data-lucide="square" class="w-4 h-4 fill-current"></i>
+                            </button>
+                            <button id="btn-next-track" disabled title="เพลงถัดไป" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 flex items-center justify-center transition border border-slate-700">
+                                <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                            </button>
+                            <button id="btn-loop" class="px-2.5 h-9 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs font-medium flex items-center gap-1 transition">
+                                <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                                <span id="loop-mode-text">วนทั้งอัลบั้ม</span>
+                            </button>
+                            <button id="btn-shuffle" title="สุ่มเล่นเพลงในรายการ" class="px-2.5 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1 transition">
+                                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">สุ่มเพลง: OFF</span>
+                            </button>
+                        </div>
+
+                        <!-- Speed / Pitch -->
+                        <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 px-2.5 py-1.5 rounded-xl">
+                            <span class="text-[11px] text-slate-400">Speed:</span>
+                            <select id="playback-rate" class="bg-slate-900 text-sky-300 text-xs font-mono rounded px-1.5 py-0.5 border border-slate-700 focus:outline-none">
+                                <option value="0.5">0.50x</option>
+                                <option value="0.75">0.75x</option>
+                                <option value="1" selected>1.00x</option>
+                                <option value="1.25">1.25x</option>
+                                <option value="1.5">1.50x</option>
+                                <option value="2">2.00x</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Unlimited Album Playlist Box -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
+                        <div class="flex items-center gap-2">
+                            <span>รายการเพลงในอัลบั้ม (ไม่จำกัดจำนวน)</span>
+                            <span id="playlist-total-badge" class="font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full text-[10px]">0 เพลง</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="relative">
+                                <input type="text" id="playlist-search" placeholder="ค้นหาชื่อเพลง..." class="bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-lg px-2.5 py-1 text-[11px] text-slate-200 placeholder-slate-500 focus:outline-none w-36 sm:w-48">
+                            </div>
+                            <button id="btn-expand-playlist" class="text-slate-400 hover:text-sky-300 bg-slate-900 border border-slate-700 px-2 py-1 rounded-lg transition">
+                                ขยายรายการ
+                            </button>
+                            <button id="btn-clear-playlist" class="text-slate-500 hover:text-rose-400 transition hidden">ล้างทั้งหมด</button>
+                        </div>
+                    </div>
+                    <div id="playlist-container" class="max-h-56 overflow-y-auto bg-slate-900/50 border border-slate-800/80 rounded-xl divide-y divide-slate-800/60 transition-all">
+                        <div class="p-4 text-center text-xs text-slate-500">
+                            รองรับการเพิ่มไฟล์ .WAV ไม่จำกัดจำนวน (เลือกหลายไฟล์พร้อมกัน หรือเปิดทั้งโฟลเดอร์อัลบั้ม)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Advanced Dual Visualizer + Real-Time Filter Curve Overlay -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-inner">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border-b border-slate-800 px-4 py-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="setVisMode('dual')" id="vis-btn-dual" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">Dual View (สเปกตรัม + คลื่น)</button>
+                        <button onclick="setVisMode('spectrum')" id="vis-btn-spectrum" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">Spectrum FFT</button>
+                        <button onclick="setVisMode('scope')" id="vis-btn-scope" class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">Oscilloscope</button>
+                        <button onclick="toggleFilterCurve()" id="btn-filter-curve" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition">เส้นกราฟตัวกรอง: ON</button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="cursor-readout" class="text-[11px] font-mono text-slate-400 hidden sm:inline">ชี้บนกราฟเพื่อดูค่า Hz / dB</span>
+                        <button id="btn-zoom-freq" onclick="toggleFreqZoom()" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                            ช่วงแสดงผล: 0 - 6,000 Hz
+                        </button>
+                    </div>
+                </div>
+                <div id="canvas-wrapper" class="relative w-full h-48 sm:h-56">
+                    <canvas id="visualizer" class="w-full h-full block cursor-crosshair"></canvas>
+                </div>
+            </div>
+
+            <!-- Section 3: 5-Band Parallel Frequency Router Matrix (CH1 - CH5) -->
+            <div class="space-y-3">
+                <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-sky-400"></i>
+                            แผงควบคุมการส่งคลื่น 5 ย่านความถี่ (CH1: 0-999 • CH2: 1000-1999 • CH3: 2000-2999 • CH4: 3000-3999 • CH5: 4000-4999 Hz)
+                        </h2>
+                        <p class="text-xs text-slate-400">กดปุ่ม <span class="text-amber-300 font-semibold">"ฟังคลื่นนี้"</span> เพื่อฟังเสียงเฉพาะย่านนั้น หรือกด <span class="text-sky-300 font-semibold">"ทดสอบคลื่น"</span> เพื่อยิงเสียงทดสอบเข้าช่องนั้นโดยตรง</p>
+                    </div>
+
+                    <!-- Master Routing & Advanced Presets -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="applyPreset('default')" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                            ค่ามาตรฐาน (0-4999 Hz + Optimal Q)
+                        </button>
+                        <button onclick="applyPreset('surround_5')" class="text-xs bg-slate-800 hover:bg-slate-700 text-violet-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                            กระจายมิติซ้าย-ขวา (5-Ch Stereo)
+                        </button>
+                        <button onclick="applyPreset('vocal_focus')" class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                            เน้นเสียงพูดชัดเจน (CH1-CH3)
+                        </button>
+                        <button id="btn-select-all" class="text-xs bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 px-2.5 py-1.5 rounded-lg border border-emerald-500/30 font-medium transition">
+                            เปิดส่งพร้อมกันทั้ง 5 ย่าน
+                        </button>
+                        <button id="btn-bypass" class="text-xs bg-slate-800 hover:bg-slate-700 text-amber-400 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                            Bypass (เสียงเดิม)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5 Channel Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3" id="bands-container">
+                    <!-- การ์ดทั้ง 5 ย่านจะถูกสร้างด้วย JavaScript -->
+                </div>
+            </div>
+
+            <!-- Section 4: Advanced Master Output Console -->
+            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3 w-full lg:w-auto">
+                    <div class="p-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sky-400 shrink-0">
+                        <i data-lucide="speaker" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-slate-200">Master Output Bus (สัญญาณรวมส่งออก 5 ย่าน)</p>
+                        <p id="active-bands-summary" class="text-[11px] font-mono text-slate-400 truncate">CH1[0-999Hz] • CH2[1000-1999Hz] • CH3[2000-2999Hz] • CH4[3000-3999Hz] • CH5[4000-4999Hz]</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
+                    <!-- Harmonic Warmth / Exciter Toggle -->
+                    <button id="btn-exciter" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1.5 transition">
+                        <i data-lucide="flame" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span>Harmonic Enhancer: OFF</span>
+                    </button>
+
+                    <!-- Master Volume Slider -->
+                    <div class="flex items-center gap-2.5 bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-800 flex-1 sm:flex-initial">
+                        <i data-lucide="volume-2" class="w-4 h-4 text-sky-400 shrink-0"></i>
+                        <span class="text-xs text-slate-400 shrink-0">Master:</span>
+                        <input type="range" id="master-volume" min="0" max="150" value="100" class="w-full sm:w-32">
+                        <span id="master-vol-text" class="text-xs font-mono font-bold text-white w-10 text-right">100%</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. STATE & 5-BAND DSP CONFIGURATION
+        // ==========================================
+        let audioCtx = null;
+        let wavInputGainNode = null;
+        let sumBusNode = null;
+        let bypassGainNode = null;
+        let exciterDryGain = null;
+        let exciterNode = null;
+        let exciterWetGain = null;
+        let limiterNode = null;
+        let masterGainNode = null;
+        let masterAnalyser = null;
+
+        let isBypass = false;
+        let isLimiterOn = true;
+        let isExciterOn = false;
+
+        // WAV Buffer Playback Engine
+        let activeWavSource = null;
+        let wavStartTime = 0;
+        let wavPauseOffset = 0;
+        let playbackRate = 1.0;
+        let loopMode = 'album'; // 'album' | 'single' | 'off'
+        let isShuffle = false;
+
+        // Unlimited Album / Multi-Track Playlist State
+        let playlist = [];
+        let currentTrackIndex = -1;
+        let decodedAudioBuffer = null;
+        let currentFileName = 'filtered_5band_output.wav';
+        let isWavPlaying = false;
+        let playRequestToken = 0;
+        let playlistSearchQuery = '';
+        let isPlaylistExpanded = false;
+        const cachedTrackQueue = [];
+        const MAX_CACHED_BUFFERS = 4;
+
+        // Audition Tone Generator State
+        let auditionBandId = null;
+        let auditionOsc = null;
+        let auditionLfo = null;
+        let auditionLfoGain = null;
+        let auditionGain = null;
+
+        // Visualizer State
+        let visMode = 'dual'; // 'dual' | 'spectrum' | 'scope'
+        let showFilterCurve = true;
+        let maxDisplayFreq = 6000; // 6000 Hz zoomed or 24000 Hz full
+        let peakHoldArray = null;
+        let cursorHz = null;
+        let cursorDb = null;
+
+        // 5-Band Frequency Matrix (CH1 - CH5 with Optimal Butterworth Q = 0.71)
+        const bands = [
+            {
+                id: 1,
+                code: 'CH 1',
+                label: 'SUB & BASS',
+                minHz: 0,
+                maxHz: 999,
+                defaultMin: 0,
+                defaultMax: 999,
+                gain: 1.0,
+                q: 0.71,
+                slope: 24,
+                pan: 0,
+                phaseInvert: false,
+                enabled: true,
+                solo: false,
+                colorHex: '#f43f5e',
+                accentText: 'text-rose-400',
+                badgeBg: 'bg-rose-500/15 border-rose-500/40 text-rose-300',
+                sliderClass: 'slider-rose',
+                activeCardClass: 'band-active-1',
+                nodes: null
+            },
+            {
+                id: 2,
+                code: 'CH 2',
+                label: 'LOW-MID',
+                minHz: 1000,
+                maxHz: 1999,
+                defaultMin: 1000,
+                defaultMax: 1999,
+                gain: 1.0,
+                q: 0.71,
+                slope: 24,
+                pan: 0,
+                phaseInvert: false,
+                enabled: true,
+                solo: false,
+                colorHex: '#f59e0b',
+                accentText: 'text-amber-400',
+                badgeBg: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
+                sliderClass: 'slider-amber',
+                activeCardClass: 'band-active-2',
+                nodes: null
+            },
+            {
+                id: 3,
+                code: 'CH 3',
+                label: 'MID VOCAL',
+                minHz: 2000,
+                maxHz: 2999,
+                defaultMin: 2000,
+                defaultMax: 2999,
+                gain: 1.0,
+                q: 0.71,
+                slope: 24,
+                pan: 0,
+                phaseInvert: false,
+                enabled: true,
+                solo: false,
+                colorHex: '#10b981',
+                accentText: 'text-emerald-400',
+                badgeBg: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300',
+                sliderClass: 'slider-emerald',
+                activeCardClass: 'band-active-3',
+                nodes: null
+            },
+            {
+                id: 4,
+                code: 'CH 4',
+                label: 'UPPER-MID',
+                minHz: 3000,
+                maxHz: 3999,
+                defaultMin: 3000,
+                defaultMax: 3999,
+                gain: 1.0,
+                q: 0.71,
+                slope: 24,
+                pan: 0,
+                phaseInvert: false,
+                enabled: true,
+                solo: false,
+                colorHex: '#0ea5e9',
+                accentText: 'text-sky-400',
+                badgeBg: 'bg-sky-500/15 border-sky-500/40 text-sky-300',
+                sliderClass: 'slider-sky',
+                activeCardClass: 'band-active-4',
+                nodes: null
+            },
+            {
+                id: 5,
+                code: 'CH 5',
+                label: 'PRESENCE',
+                minHz: 4000,
+                maxHz: 4999,
+                defaultMin: 4000,
+                defaultMax: 4999,
+                gain: 1.0,
+                q: 0.71,
+                slope: 24,
+                pan: 0,
+                phaseInvert: false,
+                enabled: true,
+                solo: false,
+                colorHex: '#8b5cf6',
+                accentText: 'text-violet-400',
+                badgeBg: 'bg-violet-500/15 border-violet-500/40 text-violet-300',
+                sliderClass: 'slider-violet',
+                activeCardClass: 'band-active-5',
+                nodes: null
+            }
+        ];
+
+        // ==========================================
+        // 2. TOAST & HELPER UTILITIES
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const colors = {
+                info: 'bg-slate-900/95 border-sky-500/50 text-sky-200',
+                success: 'bg-slate-900/95 border-emerald-500/50 text-emerald-200',
+                warning: 'bg-slate-900/95 border-amber-500/50 text-amber-200',
+                error: 'bg-slate-900/95 border-rose-500/50 text-rose-200'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(16px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function formatTime(seconds) {
+            if (!Number.isFinite(seconds) || seconds < 0) return '00:00.0';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            const tenths = Math.floor((seconds % 1) * 10);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+        }
+
+        function makeSaturationCurve(amount = 18) {
+            const samples = 44100;
+            const curve = new Float32Array(samples);
+            const deg = Math.PI / 180;
+            for (let i = 0; i < samples; i++) {
+                const x = (i * 2) / samples - 1;
+                curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+            }
+            return curve;
+        }
+
+        // ==========================================
+        // 3. WEB AUDIO 5-BAND PARALLEL DSP ENGINE
+        // ==========================================
+        function initAudioSystem() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+
+                const srBadge = document.getElementById('sample-rate-badge');
+                if (srBadge) srBadge.textContent = `${audioCtx.sampleRate} Hz`;
+
+                wavInputGainNode = audioCtx.createGain();
+                wavInputGainNode.gain.value = 1.0;
+
+                sumBusNode = audioCtx.createGain();
+                sumBusNode.gain.value = 1.0;
+
+                bypassGainNode = audioCtx.createGain();
+                bypassGainNode.gain.value = 0.0;
+                wavInputGainNode.connect(bypassGainNode);
+
+                // Build 5 parallel bandpass chains (up to 48 dB/oct per band)
+                bands.forEach((band) => {
+                    const hpFilters = [];
+                    const lpFilters = [];
+                    for (let stage = 0; stage < 4; stage++) {
+                        const hp = audioCtx.createBiquadFilter();
+                        hp.type = 'highpass';
+                        const lp = audioCtx.createBiquadFilter();
+                        lp.type = 'lowpass';
+                        hpFilters.push(hp);
+                        lpFilters.push(lp);
+                    }
+
+                    // Chain: wavInputGainNode -> hp0..hp3 -> lp0..lp3 -> gain -> panner -> analyser -> sumBus
+                    wavInputGainNode.connect(hpFilters[0]);
+                    for (let i = 0; i < 3; i++) {
+                        hpFilters[i].connect(hpFilters[i + 1]);
+                    }
+                    hpFilters[3].connect(lpFilters[0]);
+                    for (let i = 0; i < 3; i++) {
+                        lpFilters[i].connect(lpFilters[i + 1]);
+                    }
+
+                    const bandGain = audioCtx.createGain();
+                    const panner = audioCtx.createStereoPanner();
+                    const analyser = audioCtx.createAnalyser();
+                    analyser.fftSize = 256;
+                    analyser.smoothingTimeConstant = 0.75;
+
+                    lpFilters[3].connect(bandGain);
+                    bandGain.connect(panner);
+                    panner.connect(analyser);
+                    analyser.connect(sumBusNode);
+
+                    band.nodes = {
+                        hpFilters,
+                        lpFilters,
+                        bandGain,
+                        panner,
+                        analyser,
+                        timeData: new Uint8Array(analyser.fftSize)
+                    };
+                });
+
+                // Harmonic Enhancer (Parallel Exciter)
+                exciterDryGain = audioCtx.createGain();
+                exciterDryGain.gain.value = 1.0;
+
+                exciterNode = audioCtx.createWaveShaper();
+                exciterNode.curve = makeSaturationCurve(22);
+                exciterNode.oversample = '4x';
+
+                exciterWetGain = audioCtx.createGain();
+                exciterWetGain.gain.value = 0.0;
+
+                sumBusNode.connect(exciterDryGain);
+                bypassGainNode.connect(exciterDryGain);
+                sumBusNode.connect(exciterNode);
+                exciterNode.connect(exciterWetGain);
+
+                // Brickwall Limiter
+                limiterNode = audioCtx.createDynamicsCompressor();
+                limiterNode.threshold.value = -1.5;
+                limiterNode.knee.value = 3.0;
+                limiterNode.ratio.value = 20.0;
+                limiterNode.attack.value = 0.002;
+                limiterNode.release.value = 0.08;
+
+                masterGainNode = audioCtx.createGain();
+                const masterVolSlider = document.getElementById('master-volume');
+                masterGainNode.gain.value = masterVolSlider ? Number(masterVolSlider.value) / 100 : 1.0;
+
+                masterAnalyser = audioCtx.createAnalyser();
+                masterAnalyser.fftSize = 4096;
+                masterAnalyser.smoothingTimeConstant = 0.78;
+                peakHoldArray = new Float32Array(masterAnalyser.frequencyBinCount).fill(-120);
+
+                exciterDryGain.connect(limiterNode);
+                exciterWetGain.connect(limiterNode);
+                limiterNode.connect(masterGainNode);
+                masterGainNode.connect(masterAnalyser);
+                masterAnalyser.connect(audioCtx.destination);
+
+                updateAllBandsDSP();
+            }
+
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function updateAllBandsDSP() {
+            const anySolo = bands.some((b) => b.solo);
+            const activeLabels = [];
+
+            bands.forEach((band) => {
+                const isAudible = !isBypass && (anySolo ? band.solo : band.enabled);
+                if (isAudible) {
+                    activeLabels.push(`CH${band.id}[${band.minHz}-${band.maxHz}Hz]`);
+                }
+
+                if (band.nodes && audioCtx) {
+                    const now = audioCtx.currentTime;
+                    const nyquist = audioCtx.sampleRate * 0.48;
+                    const safeMin = Math.max(5, Math.min(band.minHz, nyquist - 10));
+                    const safeMax = Math.max(safeMin + 5, Math.min(band.maxHz, nyquist));
+                    const activeStages = band.slope === 48 ? 4 : band.slope === 24 ? 2 : 1;
+
+                    for (let s = 0; s < 4; s++) {
+                        const hp = band.nodes.hpFilters[s];
+                        const lp = band.nodes.lpFilters[s];
+
+                        if (s < activeStages) {
+                            hp.type = band.minHz <= 5 ? 'allpass' : 'highpass';
+                            hp.frequency.setTargetAtTime(safeMin, now, 0.015);
+                            hp.Q.setTargetAtTime(s === 0 ? band.q : 0.707, now, 0.015);
+
+                            lp.type = 'lowpass';
+                            lp.frequency.setTargetAtTime(safeMax, now, 0.015);
+                            lp.Q.setTargetAtTime(s === 0 ? band.q : 0.707, now, 0.015);
+                        } else {
+                            hp.type = 'allpass';
+                            lp.type = 'allpass';
+                        }
+                    }
+
+                    const polarity = band.phaseInvert ? -1 : 1;
+                    const targetGain = isAudible ? band.gain * polarity : 0;
+                    band.nodes.bandGain.gain.setTargetAtTime(targetGain, now, 0.015);
+                    band.nodes.panner.pan.setTargetAtTime(band.pan, now, 0.015);
+                }
+            });
+
+            if (bypassGainNode && audioCtx) {
+                bypassGainNode.gain.setTargetAtTime(isBypass ? 1.0 : 0.0, audioCtx.currentTime, 0.015);
+            }
+
+            const summaryEl = document.getElementById('active-bands-summary');
+            const routingBadge = document.getElementById('routing-mode-badge');
+            if (isBypass) {
+                if (summaryEl) summaryEl.textContent = 'BYPASS MODE: ส่งสัญญาณต้นฉบับตรงไม่ผ่านตัวกรอง';
+                if (routingBadge) routingBadge.textContent = 'โหมดเสียงต้นฉบับ (Bypass)';
+            } else if (activeLabels.length === 0) {
+                if (summaryEl) summaryEl.textContent = 'MUTE: ปิดการส่งออกทุกย่านความถี่';
+                if (routingBadge) routingBadge.textContent = 'ปิดเสียงทุกย่าน (0 ย่าน)';
+            } else {
+                if (summaryEl) summaryEl.textContent = activeLabels.join(' • ');
+                if (routingBadge) {
+                    routingBadge.textContent = anySolo
+                        ? `ฟังเดี่ยว (Solo): ${activeLabels[0]}`
+                        : `ส่งออกพร้อมกัน: ${activeLabels.length} ย่านความถี่`;
+                }
+            }
+        }
+
+        // ==========================================
+        // 4. PER-BAND AUDITION TONE GENERATOR
+        // ==========================================
+        function stopAuditionTone() {
+            if (auditionOsc) {
+                try { auditionOsc.stop(); auditionOsc.disconnect(); } catch (e) {}
+                auditionOsc = null;
+            }
+            if (auditionLfo) {
+                try { auditionLfo.stop(); auditionLfo.disconnect(); } catch (e) {}
+                auditionLfo = null;
+            }
+            if (auditionLfoGain) {
+                try { auditionLfoGain.disconnect(); } catch (e) {}
+                auditionLfoGain = null;
+            }
+            if (auditionGain) {
+                try { auditionGain.disconnect(); } catch (e) {}
+                auditionGain = null;
+            }
+            auditionBandId = null;
+        }
+
+        function toggleAuditionBand(bandId) {
+            initAudioSystem();
+            const wasSame = auditionBandId === bandId;
+            stopAuditionTone();
+
+            if (wasSame) {
+                renderBandCards();
+                return;
+            }
+
+            const band = bands.find((b) => b.id === bandId);
+            if (!band || !band.nodes) return;
+
+            auditionBandId = bandId;
+            const centerHz = Math.max(60, (band.minHz + band.maxHz) / 2);
+            const spanHz = Math.max(20, (band.maxHz - band.minHz) * 0.35);
+
+            auditionOsc = audioCtx.createOscillator();
+            auditionOsc.type = 'sawtooth';
+            auditionOsc.frequency.value = centerHz;
+
+            auditionLfo = audioCtx.createOscillator();
+            auditionLfo.type = 'sine';
+            auditionLfo.frequency.value = 1.4;
+
+            auditionLfoGain = audioCtx.createGain();
+            auditionLfoGain.gain.value = spanHz;
+
+            auditionGain = audioCtx.createGain();
+            auditionGain.gain.value = 0.22;
+
+            auditionLfo.connect(auditionLfoGain);
+            auditionLfoGain.connect(auditionOsc.frequency);
+            auditionOsc.connect(auditionGain);
+            auditionGain.connect(band.nodes.hpFilters[0]);
+
+            auditionOsc.start();
+            auditionLfo.start();
+
+            if (!band.enabled && !bands.some((b) => b.solo)) {
+                band.enabled = true;
+                updateAllBandsDSP();
+            }
+
+            renderBandCards();
+            showToast(`กำลังปล่อยคลื่นทดสอบ ${Math.round(band.minHz)} - ${Math.round(band.maxHz)} Hz เข้าสู่ ${band.code}`, 'info');
+        }
+
+        // ==========================================
+        // 5. BAND CARDS UI & CONTROLS
+        // ==========================================
+        function renderBandCards() {
+            const container = document.getElementById('bands-container');
+            if (!container) return;
+
+            const anySolo = bands.some((b) => b.solo);
+            container.innerHTML = '';
+
+            bands.forEach((band) => {
+                const isAudible = !isBypass && (anySolo ? band.solo : band.enabled);
+                const isAuditioning = auditionBandId === band.id;
+                const card = document.createElement('div');
+                card.className = `band-card rounded-2xl border p-3.5 flex flex-col justify-between gap-3 ${
+                    isAudible
+                        ? band.activeCardClass
+                        : 'bg-slate-950/75 border-slate-800/90 opacity-75'
+                }`;
+
+                const panLabel =
+                    band.pan === 0
+                        ? 'C'
+                        : band.pan < 0
+                        ? `L${Math.round(Math.abs(band.pan) * 100)}`
+                        : `R${Math.round(band.pan * 100)}`;
+
+                card.innerHTML = `
+                    <!-- Card Top Header -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-md border ${band.badgeBg}">${band.code}</span>
+                                <span class="text-[10px] font-mono text-slate-400 tracking-wider">${band.label}</span>
+                            </div>
+                            <button onclick="toggleBandEnable(${band.id})" title="เปิด/ปิดการส่งคลื่นย่านนี้"
+                                class="w-10 h-5 rounded-full transition relative ${band.enabled ? 'bg-sky-500' : 'bg-slate-700'}">
+                                <span class="block w-3.5 h-3.5 rounded-full bg-white shadow transition-transform ${
+                                    band.enabled ? 'translate-x-5' : 'translate-x-1'
+                                }"></span>
+                            </button>
+                        </div>
+
+                        <!-- Solo (ฟังคลื่นนี้) & Audition (ทดสอบคลื่น) Buttons -->
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button onclick="toggleBandSolo(${band.id})"
+                                class="py-1.5 px-2 rounded-lg text-[11px] font-semibold border flex items-center justify-center gap-1 transition ${
+                                    band.solo
+                                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20'
+                                        : 'bg-slate-900/90 hover:bg-slate-800 text-amber-300 border-slate-700'
+                                }">
+                                <span>🎧 ฟังคลื่นนี้</span>
+                            </button>
+                            <button onclick="toggleAuditionBand(${band.id})"
+                                class="py-1.5 px-2 rounded-lg text-[11px] font-semibold border flex items-center justify-center gap-1 transition ${
+                                    isAuditioning
+                                        ? 'bg-rose-500 text-white border-rose-400 animate-pulse'
+                                        : 'bg-slate-900/90 hover:bg-slate-800 text-sky-300 border-slate-700'
+                                }">
+                                <span>${isAuditioning ? '⏹ หยุดทดสอบ' : '〰️ ทดสอบคลื่น'}</span>
+                            </button>
+                        </div>
+
+                        <!-- Editable Min / Max Hz -->
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-1.5">
+                            <div class="flex-1">
+                                <label class="block text-[9px] font-mono text-slate-500 uppercase">Min Hz</label>
+                                <input type="number" min="0" max="22000" value="${band.minHz}"
+                                    onchange="updateBandFreq(${band.id}, 'min', this.value)"
+                                    class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-lg px-2 py-1 text-xs font-mono font-bold text-white focus:outline-none">
+                            </div>
+                            <span class="text-slate-500 font-mono text-xs pt-3">—</span>
+                            <div class="flex-1">
+                                <label class="block text-[9px] font-mono text-slate-500 uppercase">Max Hz</label>
+                                <input type="number" min="10" max="22000" value="${band.maxHz}"
+                                    onchange="updateBandFreq(${band.id}, 'max', this.value)"
+                                    class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-lg px-2 py-1 text-xs font-mono font-bold text-white focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DSP Sliders: Gain, Optimal Resonance Q, Slope, Pan & Phase -->
+                    <div class="space-y-2.5 text-[11px]">
+                        <!-- Output Gain -->
+                        <div>
+                            <div class="flex justify-between font-mono mb-1">
+                                <span class="text-slate-400">Gain</span>
+                                <span id="gain-val-${band.id}" class="font-bold ${band.accentText}">${Math.round(band.gain * 100)}%</span>
+                            </div>
+                            <input type="range" min="0" max="200" value="${Math.round(band.gain * 100)}"
+                                oninput="updateBandGain(${band.id}, this.value)"
+                                class="w-full ${band.sliderClass}">
+                        </div>
+
+                        <!-- Optimal Resonance (Q) -->
+                        <div>
+                            <div class="flex justify-between font-mono mb-1">
+                                <span class="text-slate-400">Resonance (Q)</span>
+                                <span id="q-val-${band.id}" class="text-slate-200">${band.q.toFixed(2)}</span>
+                            </div>
+                            <input type="range" min="30" max="800" value="${Math.round(band.q * 100)}"
+                                oninput="updateBandQ(${band.id}, this.value)"
+                                class="w-full ${band.sliderClass}">
+                        </div>
+
+                        <!-- Slope & Phase Invert -->
+                        <div class="flex items-center justify-between gap-1.5 pt-0.5">
+                            <select onchange="updateBandSlope(${band.id}, this.value)"
+                                class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[10px] font-mono text-slate-300 focus:outline-none">
+                                <option value="12" ${band.slope === 12 ? 'selected' : ''}>12 dB/oct</option>
+                                <option value="24" ${band.slope === 24 ? 'selected' : ''}>24 dB/oct</option>
+                                <option value="48" ${band.slope === 48 ? 'selected' : ''}>48 dB/oct</option>
+                            </select>
+
+                            <button onclick="toggleBandPhase(${band.id})" title="กลับเฟสสัญญาณ 180 องศา"
+                                class="px-2 py-1 rounded-lg text-[10px] font-mono border transition ${
+                                    band.phaseInvert
+                                        ? 'bg-rose-500/20 border-rose-500/50 text-rose-300 font-bold'
+                                        : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                                }">
+                                Ø 180°
+                            </button>
+                        </div>
+
+                        <!-- Stereo Pan -->
+                        <div>
+                            <div class="flex justify-between font-mono text-[10px] mb-1">
+                                <span class="text-slate-500">Pan (L/R)</span>
+                                <span id="pan-val-${band.id}" class="text-slate-300">${panLabel}</span>
+                            </div>
+                            <input type="range" min="-100" max="100" value="${Math.round(band.pan * 100)}"
+                                oninput="updateBandPan(${band.id}, this.value)"
+                                class="w-full ${band.sliderClass}">
+                        </div>
+
+                        <!-- Live Channel Level Meter -->
+                        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                            <div id="meter-bar-${band.id}" class="h-full transition-all duration-75" style="width: 0%; background-color: ${band.colorHex};"></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function toggleBandEnable(id) {
+            initAudioSystem();
+            isBypass = false;
+            updateBypassButtonUI();
+            const band = bands.find((b) => b.id === id);
+            if (!band) return;
+            band.enabled = !band.enabled;
+            updateAllBandsDSP();
+            renderBandCards();
+        }
+
+        function toggleBandSolo(id) {
+            initAudioSystem();
+            isBypass = false;
+            updateBypassButtonUI();
+            const band = bands.find((b) => b.id === id);
+            if (!band) return;
+            const nextSolo = !band.solo;
+            bands.forEach((b) => {
+                b.solo = b.id === id ? nextSolo : false;
+            });
+            updateAllBandsDSP();
+            renderBandCards();
+        }
+
+        function updateBandFreq(id, bound, rawVal) {
+            initAudioSystem();
+            const band = bands.find((b) => b.id === id);
+            if (!band) return;
+            const val = Math.max(0, Math.min(22000, Number(rawVal) || 0));
+            if (bound === 'min') {
+                band.minHz = Math.min(val, band.maxHz - 10);
+            } else {
+                band.maxHz = Math.max(val, band.minHz + 10);
+            }
+            updateAllBandsDSP();
+            renderBandCards();
+        }
+
+        function updateBandGain(id, rawVal) {
+            initAudioSystem();
+            const band = bands.find((b) => b.id === id);
+            if (!band) return;
+            band.gain = Number(rawVal) / 100;
+            const label = document.getElementById(`gain-val-${id}`);
+            if (label) label.textContent = `${rawVal}%`;
+            updateAllBandsDSP();
+        }
+
+        function updateBandQ(id, rawVal) {
+            initAudioSystem();
+            const band = bands.find((b) => b.id === id);
+            if (!band) return;
+            band.q = Number(rawVal) / 100;
+            const label = document.getElementById(`q-val-${id}`);
+            if (label) label.textContent = band.q.toFixed(2);
+            updateAllBandsDSP();
+        }
+
+        function updateBandSlope(id, rawVal) {
+            initAudioSystem();
+            const band = bands.find((b) => b.id === id);
+            if (!band) return;
+            band.slope = Number(rawVal);
+            updateAllBandsDSP();
+        }
+
+        function toggleBandPhase(id) {
+            initAudioSystem();
+            const band = bands.find((b) => b.id === id);
+            if (!band) return;
+            band.phaseInvert = !band.phaseInvert;
+            updateAllBandsDSP();
+            renderBandCards();
+        }
+
+        function updateBandPan(id, rawVal) {
+            initAudioSystem();
+            const band = bands.find((b) => b.id === id);
+            if (!band) return;
+            band.pan = Number(rawVal) / 100;
+            const label = document.getElementById(`pan-val-${id}`);
+            if (label) {
+                label.textContent =
+                    band.pan === 0
+                        ? 'C'
+                        : band.pan < 0
+                        ? `L${Math.abs(Number(rawVal))}`
+                        : `R${Number(rawVal)}`;
+            }
+            updateAllBandsDSP();
+        }
+
+        function applyPreset(presetName) {
+            initAudioSystem();
+            isBypass = false;
+            updateBypassButtonUI();
+
+            if (presetName === 'default') {
+                bands.forEach((b) => {
+                    b.minHz = b.defaultMin;
+                    b.maxHz = b.defaultMax;
+                    b.gain = 1.0;
+                    b.q = 0.71;
+                    b.slope = 24;
+                    b.pan = 0;
+                    b.phaseInvert = false;
+                    b.enabled = true;
+                    b.solo = false;
+                });
+                showToast('รีเซ็ตค่ามาตรฐาน 5 ย่าน (0 - 4,999 Hz | Optimal Q = 0.71)', 'success');
+            } else if (presetName === 'surround_5') {
+                const pans = [-0.85, -0.45, 0.0, 0.45, 0.85];
+                bands.forEach((b, idx) => {
+                    b.enabled = true;
+                    b.solo = false;
+                    b.pan = pans[idx];
+                    b.q = 0.71;
+                });
+                showToast('กระจายมิติ 5 ย่านความถี่ซ้าย-ขวา (5-Ch Stereo Spread)', 'info');
+            } else if (presetName === 'vocal_focus') {
+                bands.forEach((b) => {
+                    b.solo = false;
+                    b.enabled = b.id <= 3;
+                    b.gain = b.id === 3 ? 1.25 : b.id === 2 ? 1.15 : 0.85;
+                    b.q = 0.71;
+                });
+                showToast('เปิดโหมดเน้นเสียงพูดชัดเจน (CH1 - CH3: 0 - 2,999 Hz)', 'info');
+            }
+
+            updateAllBandsDSP();
+            renderBandCards();
+        }
+
+        function updateBypassButtonUI() {
+            const btn = document.getElementById('btn-bypass');
+            if (!btn) return;
+            if (isBypass) {
+                btn.className = 'text-xs bg-amber-500 text-slate-950 font-bold px-2.5 py-1.5 rounded-lg border border-amber-400 transition';
+                btn.textContent = 'Bypass: ON (เสียงเดิม)';
+            } else {
+                btn.className = 'text-xs bg-slate-800 hover:bg-slate-700 text-amber-400 px-2.5 py-1.5 rounded-lg border border-slate-700 transition';
+                btn.textContent = 'Bypass (เสียงเดิม)';
+            }
+        }
+
+        document.getElementById('btn-select-all').addEventListener('click', () => {
+            initAudioSystem();
+            isBypass = false;
+            updateBypassButtonUI();
+            bands.forEach((b) => {
+                b.enabled = true;
+                b.solo = false;
+            });
+            updateAllBandsDSP();
+            renderBandCards();
+            showToast('เปิดส่งคลื่นพร้อมกันทั้ง 5 ย่านความถี่ (CH1 - CH5)', 'success');
+        });
+
+        document.getElementById('btn-bypass').addEventListener('click', () => {
+            initAudioSystem();
+            isBypass = !isBypass;
+            updateBypassButtonUI();
+            updateAllBandsDSP();
+            renderBandCards();
+        });
+
+        // ==========================================
+        // 6. UNLIMITED MULTI-TRACK / ALBUM WAV DECODER & PLAYER
+        // ==========================================
+        async function readWavHeaderQuick(file) {
+            try {
+                const slice = file.slice(0, 4096);
+                const ab = await slice.arrayBuffer();
+                const view = new DataView(ab);
+                if (view.byteLength < 44) return null;
+
+                const riff = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
+                const wave = String.fromCharCode(view.getUint8(8), view.getUint8(9), view.getUint8(10), view.getUint8(11));
+                if (riff !== 'RIFF' || wave !== 'WAVE') return null;
+
+                let offset = 12;
+                let numChannels = 2;
+                let sampleRate = 48000;
+                let byteRate = 0;
+                let dataSize = 0;
+
+                while (offset + 8 <= view.byteLength) {
+                    const chunkId = String.fromCharCode(
+                        view.getUint8(offset),
+                        view.getUint8(offset + 1),
+                        view.getUint8(offset + 2),
+                        view.getUint8(offset + 3)
+                    );
+                    const chunkSize = view.getUint32(offset + 4, true);
+
+                    if (chunkId === 'fmt ') {
+                        numChannels = view.getUint16(offset + 10, true);
+                        sampleRate = view.getUint32(offset + 12, true);
+                        byteRate = view.getUint32(offset + 16, true);
+                    } else if (chunkId === 'data') {
+                        dataSize = chunkSize;
+                        break;
+                    }
+                    offset += 8 + chunkSize + (chunkSize % 2);
+                }
+
+                if (byteRate > 0 && dataSize > 0) {
+                    return {
+                        duration: dataSize / byteRate,
+                        sampleRate: sampleRate,
+                        channels: numChannels
+                    };
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        // Fallback RIFF/WAV Decoder (supports 8/16/24/32-bit PCM & 32-bit IEEE Float)
+        function decodeWavManually(arrayBuffer) {
+            const view = new DataView(arrayBuffer);
+            if (view.byteLength < 44) throw new Error('Invalid WAV size');
+
+            let offset = 12;
+            let audioFormat = 1;
+            let numChannels = 2;
+            let sampleRate = 48000;
+            let bitsPerSample = 16;
+            let dataOffset = -1;
+            let dataSize = 0;
+
+            while (offset + 8 <= view.byteLength) {
+                const id = String.fromCharCode(
+                    view.getUint8(offset),
+                    view.getUint8(offset + 1),
+                    view.getUint8(offset + 2),
+                    view.getUint8(offset + 3)
+                );
+                const size = view.getUint32(offset + 4, true);
+                if (id === 'fmt ') {
+                    audioFormat = view.getUint16(offset + 8, true);
+                    numChannels = view.getUint16(offset + 10, true);
+                    sampleRate = view.getUint32(offset + 12, true);
+                    bitsPerSample = view.getUint16(offset + 22, true);
+                } else if (id === 'data') {
+                    dataOffset = offset + 8;
+                    dataSize = Math.min(size, view.byteLength - dataOffset);
+                    break;
+                }
+                offset += 8 + size + (size % 2);
+            }
+
+            if (dataOffset < 0) throw new Error('WAV data chunk not found');
+
+            const bytesPerSample = bitsPerSample / 8;
+            const frameCount = Math.floor(dataSize / (bytesPerSample * numChannels));
+            const audioBuffer = audioCtx.createBuffer(numChannels, frameCount, sampleRate);
+
+            for (let ch = 0; ch < numChannels; ch++) {
+                const channelData = audioBuffer.getChannelData(ch);
+                for (let i = 0; i < frameCount; i++) {
+                    const bytePos = dataOffset + (i * numChannels + ch) * bytesPerSample;
+                    let sample = 0;
+                    if (audioFormat === 3 && bitsPerSample === 32) {
+                        sample = view.getFloat32(bytePos, true);
+                    } else if (bitsPerSample === 8) {
+                        sample = (view.getUint8(bytePos) - 128) / 128;
+                    } else if (bitsPerSample === 16) {
+                        sample = view.getInt16(bytePos, true) / 32768;
+                    } else if (bitsPerSample === 24) {
+                        const b0 = view.getUint8(bytePos);
+                        const b1 = view.getUint8(bytePos + 1);
+                        const b2 = view.getInt8(bytePos + 2);
+                        sample = ((b2 << 16) | (b1 << 8) | b0) / 8388608;
+                    } else if (bitsPerSample === 32) {
+                        sample = view.getInt32(bytePos, true) / 2147483648;
+                    }
+                    channelData[i] = Math.max(-1, Math.min(1, sample));
+                }
+            }
+            return audioBuffer;
+        }
+
+        async function getOrDecodeTrackBuffer(track) {
+            if (!track) return null;
+            if (track.buffer) {
+                touchTrackCache(track.id);
+                return track.buffer;
+            }
+            if (!track.file) return null;
+
+            initAudioSystem();
+            const arrayBuffer = await track.file.arrayBuffer();
+            let buffer = null;
+            try {
+                buffer = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+            } catch (nativeErr) {
+                buffer = decodeWavManually(arrayBuffer);
+            }
+
+            if (buffer) {
+                track.buffer = buffer;
+                track.duration = buffer.duration;
+                track.sampleRate = buffer.sampleRate;
+                track.channels = buffer.numberOfChannels;
+                touchTrackCache(track.id);
+            }
+            return buffer;
+        }
+
+        function touchTrackCache(trackId) {
+            const existingIdx = cachedTrackQueue.indexOf(trackId);
+            if (existingIdx !== -1) {
+                cachedTrackQueue.splice(existingIdx, 1);
+            }
+            cachedTrackQueue.push(trackId);
+
+            while (cachedTrackQueue.length > MAX_CACHED_BUFFERS) {
+                const oldestId = cachedTrackQueue.shift();
+                const oldTrack = playlist.find((t) => t.id === oldestId);
+                if (oldTrack && !oldTrack.isSynthetic && oldTrack.file) {
+                    oldTrack.buffer = null;
+                }
+            }
+        }
+
+        async function handleAudioFilesInput(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            initAudioSystem();
+
+            const files = Array.from(fileList).filter(
+                (f) => f.name.toLowerCase().endsWith('.wav') || f.type.startsWith('audio/')
+            );
+
+            if (files.length === 0) {
+                showToast('ไม่พบไฟล์เสียง .WAV ในรายการที่เลือก', 'warning');
+                return;
+            }
+
+            files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+            const wasEmpty = playlist.length === 0;
+            const newTracks = [];
+
+            for (const file of files) {
+                const meta = await readWavHeaderQuick(file);
+                newTracks.push({
+                    id: Date.now() + Math.random(),
+                    name: file.name,
+                    file: file,
+                    buffer: null,
+                    duration: meta ? meta.duration : null,
+                    sampleRate: meta ? meta.sampleRate : 48000,
+                    channels: meta ? meta.channels : 2,
+                    isSynthetic: false
+                });
+            }
+
+            playlist.push(...newTracks);
+            renderPlaylist();
+            showToast(`เพิ่มเข้าอัลบั้มสำเร็จ ${newTracks.length} เพลง (รวมทั้งหมด ${playlist.length} เพลง)`, 'success');
+
+            if (wasEmpty && playlist.length > 0) {
+                playTrackAtIndex(0);
+            }
+        }
+
+        document.getElementById('audio-upload-multi').addEventListener('change', (e) => {
+            handleAudioFilesInput(e.target.files);
+            e.target.value = '';
+        });
+
+        document.getElementById('audio-upload-folder').addEventListener('change', (e) => {
+            handleAudioFilesInput(e.target.files);
+            e.target.value = '';
+        });
+
+        // Drag & Drop Album / WAV Files Support
+        const dropZone = document.getElementById('drop-zone');
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-sky-500', 'bg-sky-950/20');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-sky-500', 'bg-sky-950/20');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-sky-500', 'bg-sky-950/20');
+            if (e.dataTransfer && e.dataTransfer.files) {
+                handleAudioFilesInput(e.dataTransfer.files);
+            }
+        });
+
+        function renderPlaylist() {
+            const container = document.getElementById('playlist-container');
+            const clearBtn = document.getElementById('btn-clear-playlist');
+            const counterBadge = document.getElementById('track-counter-badge');
+            const totalBadge = document.getElementById('playlist-total-badge');
+
+            counterBadge.textContent =
+                playlist.length > 0 ? `${Math.max(1, currentTrackIndex + 1)} / ${playlist.length}` : '0 / 0';
+
+            if (totalBadge) {
+                totalBadge.textContent = `${playlist.length.toLocaleString()} เพลง`;
+            }
+
+            if (playlist.length === 0) {
+                clearBtn.classList.add('hidden');
+                container.innerHTML = `
+                    <div class="p-4 text-center text-xs text-slate-500">
+                        รองรับการเพิ่มไฟล์ .WAV ไม่จำกัดจำนวน (เลือกหลายไฟล์พร้อมกัน หรือเปิดทั้งโฟลเดอร์อัลบั้ม)
+                    </div>
+                `;
+                return;
+            }
+
+            clearBtn.classList.remove('hidden');
+            const query = playlistSearchQuery.trim().toLowerCase();
+
+            const filteredEntries = [];
+            for (let i = 0; i < playlist.length; i++) {
+                if (!query || playlist[i].name.toLowerCase().includes(query)) {
+                    filteredEntries.push({ track: playlist[i], idx: i });
+                }
+            }
+
+            if (filteredEntries.length === 0) {
+                container.innerHTML = `
+                    <div class="p-4 text-center text-xs text-slate-500">
+                        ไม่พบชื่อเพลงที่ตรงกับ "${playlistSearchQuery}"
+                    </div>
+                `;
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            filteredEntries.forEach(({ track, idx }) => {
+                const isCurrent = idx === currentTrackIndex;
+                const item = document.createElement('div');
+                item.id = `playlist-item-${idx}`;
+                item.className = `px-3 py-2 flex items-center justify-between gap-2 cursor-pointer transition text-xs group ${
+                    isCurrent ? 'bg-sky-500/15 text-sky-300 font-semibold' : 'hover:bg-slate-800/70 text-slate-300'
+                }`;
+                item.onclick = () => playTrackAtIndex(idx);
+
+                const durText = track.duration !== null ? formatTime(track.duration) : '--:--.-';
+                const srText = track.sampleRate ? `${Math.round(track.sampleRate / 1000)}kHz` : 'WAV';
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="font-mono text-[11px] ${isCurrent ? 'text-sky-400' : 'text-slate-500'} w-7 shrink-0">${String(idx + 1).padStart(2, '0')}</span>
+                        <span class="truncate">${track.name}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-[10px] font-mono text-slate-500">${srText}</span>
+                        <span class="text-[11px] font-mono text-slate-400">${durText}</span>
+                        <button onclick="removeTrackAtIndex(event, ${idx})" title="ลบเพลงนี้ออกจากรายการ" class="opacity-60 hover:opacity-100 hover:text-rose-400 text-slate-500 px-1 rounded transition">
+                            ✕
+                        </button>
+                    </div>
+                `;
+                fragment.appendChild(item);
+            });
+
+            container.innerHTML = '';
+            container.appendChild(fragment);
+
+            if (currentTrackIndex >= 0) {
+                const activeEl = document.getElementById(`playlist-item-${currentTrackIndex}`);
+                if (activeEl) {
+                    activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }
+            }
+        }
+
+        function removeTrackAtIndex(event, index) {
+            event.stopPropagation();
+            if (index < 0 || index >= playlist.length) return;
+
+            const wasPlayingCurrent = index === currentTrackIndex;
+            playlist.splice(index, 1);
+
+            if (playlist.length === 0) {
+                document.getElementById('btn-clear-playlist').click();
+                return;
+            }
+
+            if (wasPlayingCurrent) {
+                const nextIdx = Math.min(index, playlist.length - 1);
+                playTrackAtIndex(nextIdx);
+            } else {
+                if (index < currentTrackIndex) {
+                    currentTrackIndex--;
+                }
+                document.getElementById('btn-prev-track').disabled = playlist.length <= 1;
+                document.getElementById('btn-next-track').disabled = playlist.length <= 1;
+                renderPlaylist();
+            }
+        }
+
+        document.getElementById('playlist-search').addEventListener('input', (e) => {
+            playlistSearchQuery = e.target.value;
+            renderPlaylist();
+        });
+
+        document.getElementById('btn-expand-playlist').addEventListener('click', (e) => {
+            isPlaylistExpanded = !isPlaylistExpanded;
+            const container = document.getElementById('playlist-container');
+            if (isPlaylistExpanded) {
+                container.classList.remove('max-h-56');
+                container.classList.add('max-h-96');
+                e.currentTarget.textContent = 'ย่อรายการ';
+            } else {
+                container.classList.remove('max-h-96');
+                container.classList.add('max-h-56');
+                e.currentTarget.textContent = 'ขยายรายการ';
+            }
+        });
+
+        document.getElementById('btn-clear-playlist').addEventListener('click', () => {
+            stopWavPlayback();
+            playlist = [];
+            cachedTrackQueue.length = 0;
+            currentTrackIndex = -1;
+            decodedAudioBuffer = null;
+            playlistSearchQuery = '';
+            document.getElementById('playlist-search').value = '';
+            document.getElementById('file-name').textContent = 'ยังไม่มีเพลงในอัลบั้ม (ลากไฟล์ .WAV มาวาง หรือกดปุ่มเพิ่มไฟล์ด้านบน)';
+            document.getElementById('total-duration').textContent = '00:00.0';
+            document.getElementById('current-time').textContent = '00:00.0';
+            document.getElementById('seek-bar').value = 0;
+            document.getElementById('seek-bar').disabled = true;
+            document.getElementById('btn-play-pause').disabled = true;
+            document.getElementById('btn-stop').disabled = true;
+            document.getElementById('btn-prev-track').disabled = true;
+            document.getElementById('btn-next-track').disabled = true;
+            document.getElementById('btn-export-wav').disabled = true;
+            renderPlaylist();
+        });
+
+        async function playTrackAtIndex(index) {
+            if (index < 0 || index >= playlist.length) return;
+            const token = ++playRequestToken;
+            currentTrackIndex = index;
+            const track = playlist[index];
+            currentFileName = track.name.replace(/\.[^/.]+$/, '') + '_5band.wav';
+
+            document.getElementById('file-name').textContent = `กำลังโหลด: ${track.name}...`;
+            renderPlaylist();
+
+            try {
+                const buffer = await getOrDecodeTrackBuffer(track);
+                if (token !== playRequestToken) return;
+
+                if (!buffer) {
+                    showToast(`ไม่สามารถอ่านไฟล์ "${track.name}" ได้ ข้ามไปเพลงถัดไป`, 'error');
+                    if (playlist.length > 1) {
+                        playTrackAtIndex((index + 1) % playlist.length);
+                    }
+                    return;
+                }
+
+                loadDecodedBuffer(buffer, track.name);
+                document.getElementById('btn-export-wav').disabled = false;
+                renderPlaylist();
+
+                if (playlist.length > 1) {
+                    const nextIdx = (index + 1) % playlist.length;
+                    getOrDecodeTrackBuffer(playlist[nextIdx]).catch(() => {});
+                }
+            } catch (err) {
+                console.error(err);
+                showToast(`เกิดข้อผิดพลาดในการโหลดไฟล์ "${track.name}"`, 'error');
+            }
+        }
+
+        function loadDecodedBuffer(buffer, displayName) {
+            stopWavPlayback();
+            decodedAudioBuffer = buffer;
+            wavPauseOffset = 0;
+
+            document.getElementById('file-name').textContent = displayName;
+            document.getElementById('total-duration').textContent = formatTime(buffer.duration);
+            document.getElementById('current-time').textContent = '00:00.0';
+
+            const seekBar = document.getElementById('seek-bar');
+            seekBar.max = buffer.duration;
+            seekBar.value = 0;
+            seekBar.disabled = false;
+
+            document.getElementById('btn-play-pause').disabled = false;
+            document.getElementById('btn-stop').disabled = false;
+            document.getElementById('btn-prev-track').disabled = playlist.length <= 1;
+            document.getElementById('btn-next-track').disabled = playlist.length <= 1;
+
+            startWavPlayback(0);
+        }
+
+        function updatePlayPauseUI(playing) {
+            const icon = document.getElementById('icon-play-pause');
+            const indicator = document.getElementById('status-indicator');
+            if (icon) {
+                icon.setAttribute('data-lucide', playing ? 'pause' : 'play');
+                if (window.lucide) lucide.createIcons();
+            }
+            if (indicator) {
+                indicator.className = playing
+                    ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0'
+                    : 'w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0';
+            }
+        }
+
+        function startWavPlayback(offsetSeconds = 0) {
+            if (!decodedAudioBuffer) return;
+            initAudioSystem();
+
+            if (activeWavSource) {
+                try {
+                    activeWavSource.onended = null;
+                    activeWavSource.stop();
+                    activeWavSource.disconnect();
+                } catch (e) {}
+                activeWavSource = null;
+            }
+
+            const clampedOffset = Math.max(0, Math.min(offsetSeconds, decodedAudioBuffer.duration - 0.01));
+            const source = audioCtx.createBufferSource();
+            source.buffer = decodedAudioBuffer;
+            source.playbackRate.value = playbackRate;
+            source.connect(wavInputGainNode);
+
+            wavStartTime = audioCtx.currentTime - clampedOffset / playbackRate;
+            wavPauseOffset = clampedOffset;
+            isWavPlaying = true;
+            activeWavSource = source;
+            updatePlayPauseUI(true);
+
+            source.onended = () => {
+                if (!isWavPlaying) return;
+                isWavPlaying = false;
+                wavPauseOffset = 0;
+                updatePlayPauseUI(false);
+
+                if (loopMode === 'single') {
+                    startWavPlayback(0);
+                } else if (isShuffle && playlist.length > 1) {
+                    let randIdx = Math.floor(Math.random() * playlist.length);
+                    if (randIdx === currentTrackIndex) randIdx = (randIdx + 1) % playlist.length;
+                    playTrackAtIndex(randIdx);
+                } else if (loopMode === 'album' && playlist.length > 0) {
+                    const nextIdx = (currentTrackIndex + 1) % playlist.length;
+                    playTrackAtIndex(nextIdx);
+                } else if (currentTrackIndex + 1 < playlist.length) {
+                    playTrackAtIndex(currentTrackIndex + 1);
+                }
+            };
+
+            source.start(0, clampedOffset);
+        }
+
+        function pauseWavPlayback() {
+            if (!isWavPlaying || !activeWavSource) return;
+            wavPauseOffset = (audioCtx.currentTime - wavStartTime) * playbackRate;
+            isWavPlaying = false;
+            try {
+                activeWavSource.onended = null;
+                activeWavSource.stop();
+                activeWavSource.disconnect();
+            } catch (e) {}
+            activeWavSource = null;
+            updatePlayPauseUI(false);
+        }
+
+        function stopWavPlayback() {
+            isWavPlaying = false;
+            wavPauseOffset = 0;
+            if (activeWavSource) {
+                try {
+                    activeWavSource.onended = null;
+                    activeWavSource.stop();
+                    activeWavSource.disconnect();
+                } catch (e) {}
+                activeWavSource = null;
+            }
+            const seekBar = document.getElementById('seek-bar');
+            if (seekBar) seekBar.value = 0;
+            const curTimeEl = document.getElementById('current-time');
+            if (curTimeEl) curTimeEl.textContent = '00:00.0';
+            updatePlayPauseUI(false);
+        }
+
+        document.getElementById('btn-play-pause').addEventListener('click', () => {
+            if (!decodedAudioBuffer) return;
+            if (isWavPlaying) {
+                pauseWavPlayback();
+            } else {
+                startWavPlayback(wavPauseOffset);
+            }
+        });
+
+        document.getElementById('btn-stop').addEventListener('click', () => {
+            stopWavPlayback();
+        });
+
+        document.getElementById('btn-prev-track').addEventListener('click', () => {
+            if (playlist.length === 0) return;
+            if (isShuffle && playlist.length > 1) {
+                let randIdx = Math.floor(Math.random() * playlist.length);
+                if (randIdx === currentTrackIndex) randIdx = (randIdx + 1) % playlist.length;
+                playTrackAtIndex(randIdx);
+                return;
+            }
+            const prevIdx = (currentTrackIndex - 1 + playlist.length) % playlist.length;
+            playTrackAtIndex(prevIdx);
+        });
+
+        document.getElementById('btn-next-track').addEventListener('click', () => {
+            if (playlist.length === 0) return;
+            if (isShuffle && playlist.length > 1) {
+                let randIdx = Math.floor(Math.random() * playlist.length);
+                if (randIdx === currentTrackIndex) randIdx = (randIdx + 1) % playlist.length;
+                playTrackAtIndex(randIdx);
+                return;
+            }
+            const nextIdx = (currentTrackIndex + 1) % playlist.length;
+            playTrackAtIndex(nextIdx);
+        });
+
+        document.getElementById('btn-loop').addEventListener('click', (e) => {
+            const btn = e.currentTarget;
+            const textEl = document.getElementById('loop-mode-text');
+            if (loopMode === 'album') {
+                loopMode = 'single';
+                textEl.textContent = 'วนเพลงเดียว';
+                btn.className = 'px-2.5 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-medium flex items-center gap-1 transition';
+            } else if (loopMode === 'single') {
+                loopMode = 'off';
+                textEl.textContent = 'ไม่วนซ้ำ';
+                btn.className = 'px-2.5 h-9 rounded-xl bg-slate-800 border border-slate-700 text-slate-400 text-xs font-medium flex items-center gap-1 transition';
+            } else {
+                loopMode = 'album';
+                textEl.textContent = 'วนทั้งอัลบั้ม';
+                btn.className = 'px-2.5 h-9 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs font-medium flex items-center gap-1 transition';
+            }
+        });
+
+        document.getElementById('btn-shuffle').addEventListener('click', (e) => {
+            isShuffle = !isShuffle;
+            const btn = e.currentTarget;
+            if (isShuffle) {
+                btn.className = 'px-2.5 h-9 rounded-xl bg-violet-500/20 border border-violet-500/40 text-violet-300 text-xs font-semibold flex items-center gap-1 transition';
+                btn.innerHTML = `<i data-lucide="shuffle" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">สุ่มเพลง: ON</span>`;
+            } else {
+                btn.className = 'px-2.5 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1 transition';
+                btn.innerHTML = `<i data-lucide="shuffle" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">สุ่มเพลง: OFF</span>`;
+            }
+            if (window.lucide) lucide.createIcons();
+        });
+
+        document.getElementById('seek-bar').addEventListener('input', (e) => {
+            if (!decodedAudioBuffer) return;
+            const targetSec = Number(e.target.value);
+            document.getElementById('current-time').textContent = formatTime(targetSec);
+            if (isWavPlaying) {
+                startWavPlayback(targetSec);
+            } else {
+                wavPauseOffset = targetSec;
+            }
+        });
+
+        document.getElementById('playback-rate').addEventListener('change', (e) => {
+            const newRate = Number(e.target.value);
+            if (isWavPlaying && audioCtx) {
+                const currentPos = (audioCtx.currentTime - wavStartTime) * playbackRate;
+                playbackRate = newRate;
+                startWavPlayback(currentPos);
+            } else {
+                playbackRate = newRate;
+            }
+        });
+
+        // Generate 3-Track Synthetic 5-Band Test Album
+        document.getElementById('btn-generate-test-wav').addEventListener('click', () => {
+            initAudioSystem();
+            const sr = audioCtx.sampleRate;
+            const duration = 6.0;
+            const totalSamples = Math.floor(sr * duration);
+            const wasEmpty = playlist.length === 0;
+
+            const specs = [
+                {
+                    name: '01_5Band_Sweep_0-4999Hz.wav',
+                    gen: (t) => {
+                        const freq = 60 + (t / duration) * 4850;
+                        return 0.45 * Math.sin(2 * Math.PI * freq * t);
+                    }
+                },
+                {
+                    name: '02_5Band_MultiTone_Chord.wav',
+                    gen: (t) => {
+                        const f1 = Math.sin(2 * Math.PI * 320 * t);   // CH1
+                        const f2 = Math.sin(2 * Math.PI * 1450 * t);  // CH2
+                        const f3 = Math.sin(2 * Math.PI * 2500 * t);  // CH3
+                        const f4 = Math.sin(2 * Math.PI * 3550 * t);  // CH4
+                        const f5 = Math.sin(2 * Math.PI * 4480 * t);  // CH5
+                        return 0.18 * (f1 + f2 + f3 + f4 + f5);
+                    }
+                },
+                {
+                    name: '03_5Band_Harmonic_Pulse.wav',
+                    gen: (t) => {
+                        const env = 0.5 + 0.5 * Math.sin(2 * Math.PI * 2.5 * t);
+                        const sig =
+                            Math.sin(2 * Math.PI * 180 * t) +
+                            0.8 * Math.sin(2 * Math.PI * 1200 * t) +
+                            0.7 * Math.sin(2 * Math.PI * 2350 * t) +
+                            0.6 * Math.sin(2 * Math.PI * 3400 * t) +
+                            0.5 * Math.sin(2 * Math.PI * 4650 * t);
+                        return 0.16 * env * sig;
+                    }
+                }
+            ];
+
+            specs.forEach((spec) => {
+                const buffer = audioCtx.createBuffer(2, totalSamples, sr);
+                const left = buffer.getChannelData(0);
+                const right = buffer.getChannelData(1);
+                for (let i = 0; i < totalSamples; i++) {
+                    const t = i / sr;
+                    const val = spec.gen(t);
+                    left[i] = val;
+                    right[i] = val;
+                }
+                playlist.push({
+                    id: Date.now() + Math.random(),
+                    name: spec.name,
+                    file: null,
+                    buffer: buffer,
+                    duration: duration,
+                    sampleRate: sr,
+                    channels: 2,
+                    isSynthetic: true
+                });
+            });
+
+            renderPlaylist();
+            showToast('สร้างอัลบั้มทดสอบ 3 เพลง (ครอบคลุม 0 - 4,999 Hz) เรียบร้อย!', 'success');
+            if (wasEmpty) playTrackAtIndex(0);
+        });
+
+        // ==========================================
+        // 7. MASTER CONSOLE & OFFLINE WAV EXPORT
+        // ==========================================
+        document.getElementById('master-volume').addEventListener('input', (e) => {
+            initAudioSystem();
+            const pct = Number(e.target.value);
+            document.getElementById('master-vol-text').textContent = `${pct}%`;
+            if (masterGainNode && audioCtx) {
+                masterGainNode.gain.setTargetAtTime(pct / 100, audioCtx.currentTime, 0.015);
+            }
+        });
+
+        document.getElementById('btn-limiter').addEventListener('click', (e) => {
+            initAudioSystem();
+            isLimiterOn = !isLimiterOn;
+            const btn = e.currentTarget;
+            if (isLimiterOn) {
+                limiterNode.threshold.value = -1.5;
+                limiterNode.ratio.value = 20.0;
+                btn.className = 'bg-amber-500/15 text-amber-300 border border-amber-500/40 font-medium px-3 py-2.5 rounded-xl flex items-center gap-1.5 transition text-xs sm:text-sm';
+                btn.innerHTML = `<i data-lucide="shield-check" class="w-4 h-4"></i><span>Limiter: ON</span>`;
+            } else {
+                limiterNode.threshold.value = 0.0;
+                limiterNode.ratio.value = 1.0;
+                btn.className = 'bg-slate-800 text-slate-400 border border-slate-700 font-medium px-3 py-2.5 rounded-xl flex items-center gap-1.5 transition text-xs sm:text-sm';
+                btn.innerHTML = `<i data-lucide="shield-off" class="w-4 h-4"></i><span>Limiter: OFF</span>`;
+            }
+            if (window.lucide) lucide.createIcons();
+        });
+
+        document.getElementById('btn-exciter').addEventListener('click', (e) => {
+            initAudioSystem();
+            isExciterOn = !isExciterOn;
+            const btn = e.currentTarget;
+            if (isExciterOn) {
+                exciterWetGain.gain.setTargetAtTime(0.28, audioCtx.currentTime, 0.02);
+                btn.className = 'px-3 py-2 rounded-xl bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-semibold flex items-center gap-1.5 transition';
+                btn.innerHTML = `<i data-lucide="flame" class="w-3.5 h-3.5 text-orange-400"></i><span>Harmonic Enhancer: ON</span>`;
+            } else {
+                exciterWetGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.02);
+                btn.className = 'px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-medium flex items-center gap-1.5 transition';
+                btn.innerHTML = `<i data-lucide="flame" class="w-3.5 h-3.5 text-slate-400"></i><span>Harmonic Enhancer: OFF</span>`;
+            }
+            if (window.lucide) lucide.createIcons();
+        });
+
+        function encodeAudioBufferToWavBlob(buffer) {
+            const numChannels = buffer.numberOfChannels;
+            const sampleRate = buffer.sampleRate;
+            const numFrames = buffer.length;
+            const bytesPerSample = 2;
+            const blockAlign = numChannels * bytesPerSample;
+            const byteRate = sampleRate * blockAlign;
+            const dataSize = numFrames * blockAlign;
+            const arrayBuffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(arrayBuffer);
+
+            const writeStr = (offset, str) => {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
+                }
+            };
+
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + dataSize, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, dataSize, true);
+
+            const channels = [];
+            for (let ch = 0; ch < numChannels; ch++) {
+                channels.push(buffer.getChannelData(ch));
+            }
+
+            let offset = 44;
+            for (let i = 0; i < numFrames; i++) {
+                for (let ch = 0; ch < numChannels; ch++) {
+                    const sample = Math.max(-1, Math.min(1, channels[ch][i]));
+                    view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+                    offset += 2;
+                }
+            }
+            return new Blob([arrayBuffer], { type: 'audio/wav' });
+        }
+
+        document.getElementById('btn-export-wav').addEventListener('click', async () => {
+            if (!decodedAudioBuffer) return;
+            showToast('กำลังประมวลผลไฟล์ WAV ที่ผ่านการกรองคลื่น...', 'info');
+
+            try {
+                const offlineCtx = new OfflineAudioContext(
+                    decodedAudioBuffer.numberOfChannels,
+                    decodedAudioBuffer.length,
+                    decodedAudioBuffer.sampleRate
+                );
+
+                const src = offlineCtx.createBufferSource();
+                src.buffer = decodedAudioBuffer;
+
+                const offSum = offlineCtx.createGain();
+                const offBypass = offlineCtx.createGain();
+                offBypass.gain.value = isBypass ? 1.0 : 0.0;
+                src.connect(offBypass);
+
+                const anySolo = bands.some((b) => b.solo);
+                const nyquist = offlineCtx.sampleRate * 0.48;
+
+                bands.forEach((band) => {
+                    const isAudible = !isBypass && (anySolo ? band.solo : band.enabled);
+                    const safeMin = Math.max(5, Math.min(band.minHz, nyquist - 10));
+                    const safeMax = Math.max(safeMin + 5, Math.min(band.maxHz, nyquist));
+                    const stages = band.slope === 48 ? 4 : band.slope === 24 ? 2 : 1;
+
+                    let prevNode = src;
+                    for (let s = 0; s < stages; s++) {
+                        if (band.minHz > 5) {
+                            const hp = offlineCtx.createBiquadFilter();
+                            hp.type = 'highpass';
+                            hp.frequency.value = safeMin;
+                            hp.Q.value = s === 0 ? band.q : 0.707;
+                            prevNode.connect(hp);
+                            prevNode = hp;
+                        }
+                        const lp = offlineCtx.createBiquadFilter();
+                        lp.type = 'lowpass';
+                        lp.frequency.value = safeMax;
+                        lp.Q.value = s === 0 ? band.q : 0.707;
+                        prevNode.connect(lp);
+                        prevNode = lp;
+                    }
+
+                    const g = offlineCtx.createGain();
+                    g.gain.value = isAudible ? band.gain * (band.phaseInvert ? -1 : 1) : 0;
+
+                    const pan = offlineCtx.createStereoPanner();
+                    pan.pan.value = band.pan;
+
+                    prevNode.connect(g);
+                    g.connect(pan);
+                    pan.connect(offSum);
+                });
+
+                const offDry = offlineCtx.createGain();
+                offSum.connect(offDry);
+                offBypass.connect(offDry);
+
+                const offLimiter = offlineCtx.createDynamicsCompressor();
+                offLimiter.threshold.value = isLimiterOn ? -1.5 : 0;
+                offLimiter.ratio.value = isLimiterOn ? 20.0 : 1.0;
+
+                const offMaster = offlineCtx.createGain();
+                offMaster.gain.value = Number(document.getElementById('master-volume').value) / 100;
+
+                offDry.connect(offLimiter);
+                if (isExciterOn) {
+                    const offShaper = offlineCtx.createWaveShaper();
+                    offShaper.curve = makeSaturationCurve(22);
+                    const offWet = offlineCtx.createGain();
+                    offWet.gain.value = 0.28;
+                    offSum.connect(offShaper);
+                    offShaper.connect(offWet);
+                    offWet.connect(offLimiter);
+                }
+
+                offLimiter.connect(offMaster);
+                offMaster.connect(offlineCtx.destination);
+
+                src.start(0);
+                const rendered = await offlineCtx.startRendering();
+                const wavBlob = encodeAudioBufferToWavBlob(rendered);
+
+                const url = URL.createObjectURL(wavBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = currentFileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+                showToast(`บันทึกไฟล์ "${currentFileName}" สำเร็จ!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('เกิดข้อผิดพลาดระหว่างสร้างไฟล์ Export WAV', 'error');
+            }
+        });
+
+        // ==========================================
+        // 8. DUAL VISUALIZER (FFT SPECTRUM + OSCILLOSCOPE + FILTER CURVE)
+        // ==========================================
+        const canvas = document.getElementById('visualizer');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            if (!wrapper || !canvas) return;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = wrapper.getBoundingClientRect();
+            canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+            canvas.height = Math.max(150, Math.floor(rect.height * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function setVisMode(mode) {
+            visMode = mode;
+            ['dual', 'spectrum', 'scope'].forEach((m) => {
+                const btn = document.getElementById(`vis-btn-${m}`);
+                if (!btn) return;
+                if (m === mode) {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+                }
+            });
+        }
+
+        function toggleFilterCurve() {
+            showFilterCurve = !showFilterCurve;
+            const btn = document.getElementById('btn-filter-curve');
+            if (btn) {
+                btn.textContent = `เส้นกราฟตัวกรอง: ${showFilterCurve ? 'ON' : 'OFF'}`;
+                btn.className = showFilterCurve
+                    ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition'
+                    : 'px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 transition';
+            }
+        }
+
+        function toggleFreqZoom() {
+            maxDisplayFreq = maxDisplayFreq === 6000 ? 24000 : 6000;
+            const btn = document.getElementById('btn-zoom-freq');
+            if (btn) {
+                btn.textContent = `ช่วงแสดงผล: 0 - ${maxDisplayFreq.toLocaleString()} Hz`;
+            }
+            if (peakHoldArray) peakHoldArray.fill(-120);
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+            const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+            cursorHz = Math.round((x / rect.width) * maxDisplayFreq);
+            cursorDb = Math.round(-((y / rect.height) * 90));
+            const readout = document.getElementById('cursor-readout');
+            if (readout) {
+                readout.textContent = `${cursorHz.toLocaleString()} Hz | ${cursorDb} dB`;
+            }
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            cursorHz = null;
+            cursorDb = null;
+            const readout = document.getElementById('cursor-readout');
+            if (readout) {
+                readout.textContent = 'ชี้บนกราฟเพื่อดูค่า Hz / dB';
+            }
+        });
+
+        function drawVisualizer() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const w = wrapper ? wrapper.clientWidth : 800;
+            const h = wrapper ? wrapper.clientHeight : 200;
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#050811';
+            ctx.fillRect(0, 0, w, h);
+
+            // Update Playback Seek UI
+            if (isWavPlaying && decodedAudioBuffer && audioCtx) {
+                const elapsed = (audioCtx.currentTime - wavStartTime) * playbackRate;
+                const clamped = Math.min(decodedAudioBuffer.duration, Math.max(0, elapsed));
+                const seekBar = document.getElementById('seek-bar');
+                const curTimeEl = document.getElementById('current-time');
+                if (seekBar) seekBar.value = clamped;
+                if (curTimeEl) curTimeEl.textContent = formatTime(clamped);
+            }
+
+            // Update Per-Channel Peak Level Meters
+            bands.forEach((band) => {
+                const meterEl = document.getElementById(`meter-bar-${band.id}`);
+                if (!meterEl) return;
+                if (band.nodes && audioCtx) {
+                    band.nodes.analyser.getByteTimeDomainData(band.nodes.timeData);
+                    let peak = 0;
+                    for (let i = 0; i < band.nodes.timeData.length; i++) {
+                        const v = Math.abs((band.nodes.timeData[i] - 128) / 128);
+                        if (v > peak) peak = v;
+                    }
+                    const pct = Math.min(100, Math.round(peak * 180));
+                    meterEl.style.width = `${pct}%`;
+                } else {
+                    meterEl.style.width = '0%';
+                }
+            });
+
+            const specHeight = visMode === 'dual' ? h * 0.62 : visMode === 'spectrum' ? h : 0;
+            const scopeTop = visMode === 'dual' ? h * 0.64 : visMode === 'scope' ? 0 : h;
+            const scopeHeight = visMode === 'dual' ? h * 0.36 : visMode === 'scope' ? h : 0;
+
+            // 1. Draw Spectrum Area & Band Pass Regions
+            if (specHeight > 0) {
+                const anySolo = bands.some((b) => b.solo);
+                if (!isBypass) {
+                    bands.forEach((band) => {
+                        const isAudible = anySolo ? band.solo : band.enabled;
+                        if (!isAudible) return;
+                        const x1 = (band.minHz / maxDisplayFreq) * w;
+                        const x2 = (band.maxHz / maxDisplayFreq) * w;
+                        if (x1 < w && x2 > 0) {
+                            ctx.fillStyle = band.colorHex + '18';
+                            ctx.fillRect(Math.max(0, x1), 0, Math.min(w, x2) - Math.max(0, x1), specHeight);
+                        }
+                    });
+                }
+
+                // Frequency Grid Lines
+                const stepHz = maxDisplayFreq <= 6000 ? 500 : 2000;
+                ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+                ctx.lineWidth = 1;
+                ctx.font = '10px "JetBrains Mono", monospace';
+                ctx.fillStyle = '#64748b';
+
+                for (let f = stepHz; f < maxDisplayFreq; f += stepHz) {
+                    const gx = (f / maxDisplayFreq) * w;
+                    ctx.beginPath();
+                    ctx.moveTo(gx, 0);
+                    ctx.lineTo(gx, specHeight);
+                    ctx.stroke();
+                    const label = f >= 1000 ? `${(f / 1000).toFixed(f % 1000 === 0 ? 0 : 1)}k` : `${f}`;
+                    ctx.fillText(label, gx + 3, 12);
+                }
+
+                // Live FFT Bars
+                if (masterAnalyser && audioCtx) {
+                    const binCount = masterAnalyser.frequencyBinCount;
+                    const freqData = new Float32Array(binCount);
+                    masterAnalyser.getFloatFrequencyData(freqData);
+
+                    const nyquist = audioCtx.sampleRate / 2;
+                    const maxBin = Math.min(binCount - 1, Math.floor((maxDisplayFreq / nyquist) * binCount));
+                    const barWidth = Math.max(1.5, w / Math.max(1, maxBin));
+
+                    for (let i = 1; i <= maxBin; i++) {
+                        const freq = (i / binCount) * nyquist;
+                        const x = (freq / maxDisplayFreq) * w;
+                        const db = Math.max(-100, Math.min(0, freqData[i]));
+                        if (peakHoldArray) {
+                            peakHoldArray[i] = Math.max(db, peakHoldArray[i] - 0.35);
+                        }
+
+                        const norm = (db + 100) / 100;
+                        const barH = norm * (specHeight - 8);
+
+                        // Color bar by matching active CH1..CH5 band
+                        let barColor = '#38bdf8';
+                        for (let b = 0; b < bands.length; b++) {
+                            if (freq >= bands[b].minHz && freq <= bands[b].maxHz) {
+                                barColor = bands[b].colorHex;
+                                break;
+                            }
+                        }
+
+                        ctx.fillStyle = barColor + 'cc';
+                        ctx.fillRect(x, specHeight - barH, barWidth, barH);
+
+                        if (peakHoldArray && peakHoldArray[i] > -98) {
+                            const peakY = specHeight - ((peakHoldArray[i] + 100) / 100) * (specHeight - 8);
+                            ctx.fillStyle = '#f8fafc';
+                            ctx.fillRect(x, peakY, barWidth, 1.5);
+                        }
+                    }
+                }
+
+                // Real-Time Filter Response Curve Overlay
+                if (showFilterCurve && !isBypass) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = '#34d399';
+                    ctx.lineWidth = 2;
+
+                    const points = 240;
+                    for (let p = 0; p <= points; p++) {
+                        const freq = (p / points) * maxDisplayFreq;
+                        let totalLinearGain = 0;
+
+                        bands.forEach((band) => {
+                            const isAudible = anySolo ? band.solo : band.enabled;
+                            if (!isAudible) return;
+                            const stages = band.slope === 48 ? 4 : band.slope === 24 ? 2 : 1;
+                            let mag = band.gain;
+
+                            if (band.minHz > 5 && freq > 0) {
+                                const ratioHp = band.minHz / freq;
+                                mag *= 1 / Math.pow(1 + Math.pow(ratioHp, 2 * stages), 0.5);
+                            } else if (freq === 0 && band.minHz > 5) {
+                                mag = 0;
+                            }
+
+                            if (freq > 0) {
+                                const ratioLp = freq / Math.max(10, band.maxHz);
+                                mag *= 1 / Math.pow(1 + Math.pow(ratioLp, 2 * stages), 0.5);
+                            }
+                            totalLinearGain += mag;
+                        });
+
+                        const dbVal = totalLinearGain > 0.0001 ? 20 * Math.log10(totalLinearGain) : -60;
+                        const clampedDb = Math.max(-45, Math.min(12, dbVal));
+                        const y = specHeight * (1 - (clampedDb + 45) / 57);
+                        const x = (p / points) * w;
+
+                        if (p === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                }
+            }
+
+            // 2. Draw Oscilloscope Area
+            if (scopeHeight > 0) {
+                if (visMode === 'dual') {
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(0, scopeTop - 1);
+                    ctx.lineTo(w, scopeTop - 1);
+                    ctx.stroke();
+                }
+
+                const centerY = scopeTop + scopeHeight / 2;
+                ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+                ctx.beginPath();
+                ctx.moveTo(0, centerY);
+                ctx.lineTo(w, centerY);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 1.75;
+
+                if (masterAnalyser) {
+                    const timeLen = 1024;
+                    const wave = new Float32Array(timeLen);
+                    masterAnalyser.getFloatTimeDomainData(wave);
+
+                    for (let i = 0; i < timeLen; i++) {
+                        const x = (i / (timeLen - 1)) * w;
+                        const y = centerY - wave[i] * (scopeHeight * 0.44);
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                } else {
+                    ctx.moveTo(0, centerY);
+                    ctx.lineTo(w, centerY);
+                }
+                ctx.stroke();
+            }
+
+            // Crosshair Cursor
+            if (cursorHz !== null) {
+                const cx = (cursorHz / maxDisplayFreq) * w;
+                ctx.strokeStyle = 'rgba(248, 250, 252, 0.25)';
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(cx, 0);
+                ctx.lineTo(cx, h);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            requestAnimationFrame(drawVisualizer);
+        }
+
+        // ==========================================
+        // 9. INITIALIZE ON WINDOW LOAD
+        // ==========================================
+        window.onload = function () {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+            renderBandCards();
+            renderPlaylist();
+            resizeCanvas();
+            requestAnimationFrame(drawVisualizer);
+        };
+    </script>
+</body>
+</html>
